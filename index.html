@@ -3,18 +3,47 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Generator Laporan Laba Kotor BSW</title>
+  <title>Generator Laporan Laba Kotor &amp; Bersih BSW</title>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     * { box-sizing: border-box; }
-    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 24px; background: #f3f4f6; color: #111827; }
-    .container { max-width: 1200px; margin: 0 auto; background: #fff; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,.07); overflow: hidden; }
-    .tabs { display: flex; background: #111827; overflow-x: auto; }
-    .tab-btn { flex: 1; min-width: 160px; padding: 14px 16px; border: none; background: transparent; color: #9ca3af; font-size: 13.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
-    .tab-btn.active { background: #1f2937; color: #fff; border-bottom: 3px solid #10b981; }
-    .content { padding: 24px; }
-    .hidden { display: none; }
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 20px; background: #f3f4f6; color: #111827; }
+    .container { max-width: 1440px; margin: 0 auto; background: #fff; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,.07); overflow: hidden; display: flex; min-height: 780px; }
+
+    /* PIN GATE AWAL */
+    .gate-backdrop { position: fixed; inset: 0; background: #0f172a; display: flex; align-items: center; justify-content: center; z-index: 100; padding: 20px; }
+    .gate-backdrop.hidden { display: none; }
+    .gate-card { width: 100%; max-width: 380px; background: #111827; color: #fff; border: 1px solid #1f2937; border-radius: 16px; padding: 28px 24px; box-shadow: 0 20px 50px rgba(0,0,0,.45); text-align: center; }
+    .gate-card h1 { margin: 0 0 6px; font-size: 20px; }
+    .gate-card p { margin: 0 0 18px; font-size: 13px; color: #9ca3af; }
+    .gate-input { width: 100%; text-align: center; letter-spacing: 10px; font-size: 22px; font-weight: 700; padding: 12px; border-radius: 10px; border: 1px solid #374151; background: #0b111c; color: #fff; margin-bottom: 12px; }
+    .gate-btn { width: 100%; padding: 11px; border-radius: 10px; border: none; background: #10b981; color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; }
+    .gate-err { color: #fca5a5; font-size: 12px; margin-top: 10px; min-height: 18px; }
+
+    /* SIDEBAR VERTIKAL + SUB-TAB */
+    .tabs { width: 270px; flex-shrink: 0; display: flex; flex-direction: column; background: #111827; padding: 16px 0; }
+    .sidebar-brand { padding: 4px 18px 16px; border-bottom: 1px solid #1f2937; margin-bottom: 8px; }
+    .sidebar-brand .title { color: #fff; font-size: 15px; font-weight: 700; line-height: 1.3; }
+    .sidebar-brand .sub { color: #9ca3af; font-size: 12px; margin-top: 2px; }
+    .nav-group { margin-bottom: 2px; }
+    .tab-btn, .group-btn { width: 100%; padding: 12px 18px; border: none; background: transparent; color: #cbd5e1; font-size: 13px; font-weight: 600; cursor: pointer; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 8px; border-left: 3px solid transparent; transition: background .15s, color .15s; }
+    .tab-btn:hover, .group-btn:hover { background: #182232; color: #fff; }
+    .tab-btn.active { background: #1f2937; color: #fff; border-left-color: #10b981; }
+    .group-btn.has-active { color: #fff; background: #162030; }
+    .caret { font-size: 11px; color: #9ca3af; transition: transform .15s; }
+    .group-btn.open .caret { transform: rotate(90deg); color: #10b981; }
+    .sub-tabs { display: flex; flex-direction: column; background: #0b111c; border-left: 3px solid #1f2937; margin-left: 18px; }
+    .sub-tabs.collapsed { display: none; }
+    .sub-btn { width: 100%; padding: 10px 14px 10px 16px; border: none; background: transparent; color: #9ca3af; font-size: 13px; font-weight: 600; cursor: pointer; text-align: left; border-left: 2px solid transparent; }
+    .sub-btn:hover { color: #e5e7eb; background: #131d2e; }
+    .sub-btn.active { color: #10b981; background: #162236; border-left-color: #10b981; }
+    .sidebar-footer { margin-top: auto; padding: 16px 18px 0; }
+    .lock-btn { width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid #374151; background: #1f2937; color: #e5e7eb; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .lock-btn:hover { background: #374151; }
+
+    .content { flex: 1; min-width: 0; padding: 24px; }
     h2 { margin: 0 0 12px; font-size: 18px; }
+    h3 { margin: 0 0 8px; font-size: 14px; color: #1f2937; }
     .section-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
     .section-head h2 { margin: 0; }
     .section { border: 1px solid #e5e7eb; border-radius: 10px; padding: 16px; margin-bottom: 18px; background: #fafafa; }
@@ -23,10 +52,29 @@
     .mode-btns { display: flex; gap: 8px; }
     .mode-btn.active { background: #111827; color: #fff; border-color: #111827; }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; align-items: end; }
-    .vertical-form { max-width: 520px; display: flex; flex-direction: column; gap: 14px; }
-    .v-field { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px 14px; }
+    .vertical-form { max-width: 780px; display: flex; flex-direction: column; gap: 12px; }
+    .v-field { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 11px 14px; }
+    .v-field.split-2 { display: grid; grid-template-columns: 1fr 1.35fr; gap: 12px; align-items: end; }
     .v-field.total-box { background: #ecfdf5; border: 1.5px solid #10b981; }
     .v-total-val { font-size: 22px; font-weight: 800; color: #065f46; font-variant-numeric: tabular-nums; margin-top: 2px; }
+
+    /* Layout sebaris Mutasi Bank */
+    .pay-row { display: grid; grid-template-columns: 1.3fr 0.85fr 1fr; gap: 10px; align-items: end; margin-bottom: 10px; background: #fff; border: 1px solid #e5e7eb; border-radius: 9px; padding: 10px 12px; }
+    .pay-row.single { grid-template-columns: 1fr; }
+    .tf-subgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .tf-box { background: #fff; border: 1px solid #e5e7eb; border-radius: 9px; padding: 12px; }
+    .tf-row { display: grid; grid-template-columns: 1fr 1.6fr auto; gap: 8px; align-items: center; margin-bottom: 8px; }
+    .total-strip { display: flex; justify-content: space-between; align-items: center; background: #ecfdf5; border: 1.5px solid #10b981; border-radius: 10px; padding: 14px 18px; margin-top: 12px; }
+    .total-strip .val { font-size: 22px; font-weight: 800; color: #065f46; font-variant-numeric: tabular-nums; }
+
+    /* Summary Cards Mutasi Bank */
+    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; margin-top: 14px; }
+    .sum-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px 14px; }
+    .sum-card .k { font-size: 11px; font-weight: 700; color: #6b7280; text-transform: uppercase; letter-spacing: .03em; }
+    .sum-card .v { font-size: 17px; font-weight: 800; color: #111827; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .sum-card.accent { background: #ecfdf5; border-color: #10b981; }
+    .sum-card.accent .v { color: #065f46; }
+
     label { display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px; }
     input, select { width: 100%; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; background: #fff; }
     input:disabled, select:disabled { background: #e5e7eb; color: #4b5563; cursor: not-allowed; }
@@ -46,9 +94,14 @@
     th { background: #111827; color: #fff; text-align: center; }
     tfoot td { background: #f3f4f6; font-weight: 700; border-top: 2px solid #111827; }
     td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    td.align-left { text-align: left; }
+    td.align-right { text-align: right; }
     tr.row-saldo { background: #fef9c3; font-weight: 600; }
     tr.row-cash { background: #ecfdf5; font-weight: 600; }
     tr.row-retur { background: #eff6ff; font-weight: 600; }
+    tr.mb-sub { background: #f8fafc; color: #374151; }
+    tr.mb-total { background: #eef2ff; font-weight: 700; }
+    tr.mb-saldo { background: #ecfdf5; font-weight: 800; color: #065f46; }
     .muted { font-size: 13px; color: #6b7280; }
     .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 12px; background: #e0f2fe; color: #0369a1; font-weight: 600; }
     .badge-retur { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 12px; background: #dbeafe; color: #1d4ed8; font-weight: 600; margin-left: 6px; }
@@ -59,27 +112,100 @@
     .filter-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; padding: 14px; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 10px; margin-top: 12px; }
     .filter-bar > div { min-width: 170px; }
 
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(17,24,39,.55); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(17,24,39,.55); display: flex; align-items: center; justify-content: center; z-index: 60; padding: 16px; }
     .modal-backdrop.hidden { display: none; }
     .modal-card { width: 100%; max-width: 440px; background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 12px 32px rgba(0,0,0,.2); }
     .modal-card h3 { margin: 0 0 6px; font-size: 16px; }
+
+    /* .hidden diletakkan setelah .badge-ok / .badge-err agar selalu menyembunyikan elemen */
+    .hidden { display: none !important; }
+
+    @media (max-width: 860px) {
+      body { padding: 10px; }
+      .container { flex-direction: column; min-height: auto; }
+      .tabs { width: 100%; flex-direction: row; flex-wrap: wrap; padding: 6px; gap: 4px; }
+      .sidebar-brand, .sidebar-footer { display: none; }
+      .nav-group { margin: 0; }
+      .group-btn, .tab-btn { width: auto; padding: 8px 12px; border-left: none; border-radius: 8px; }
+      .sub-tabs { position: relative; margin-left: 8px; border-left: 2px solid #10b981; }
+      .content { padding: 16px; }
+      .pay-row, .tf-subgrid, .tf-row, .v-field.split-2 { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="tabs">
-      <button class="tab-btn active" onclick="switchTab('input')">1. Input & Upload</button>
-      <button class="tab-btn" onclick="switchTab('laporan')">2. Laporan Laba Kotor</button>
-      <button class="tab-btn" onclick="switchTab('pbscbs')">3. Sales PBS/CBS</button>
-      <button class="tab-btn" onclick="switchTab('lababersih')">4. Laba Bersih Versi Kasir</button>
+  <!-- PIN BOX AWAL MASUK -->
+  <div id="entryPinGate" class="gate-backdrop">
+    <div class="gate-card">
+      <h1>Laporan BSW</h1>
+      <p>Masukkan PIN akses untuk membuka aplikasi</p>
+      <input type="password" inputmode="numeric" maxlength="6" id="entryPinInput" class="gate-input" placeholder="••••••" onkeydown="if(event.key==='Enter')verifyEntryPin()" />
+      <button type="button" class="gate-btn" onclick="verifyEntryPin()">Masuk</button>
+      <div id="entryPinError" class="gate-err"></div>
     </div>
+  </div>
 
-    <!-- TAB 1: INPUT & UPLOAD -->
+  <div class="container">
+    <nav class="tabs" aria-label="Menu Navigasi">
+      <div class="sidebar-brand">
+        <div class="title">Laporan BSW</div>
+        <div class="sub">Laba Kotor &amp; Bersih</div>
+      </div>
+
+      <!-- GROUP 1: LABA KOTOR -->
+      <div class="nav-group">
+        <button type="button" id="group-lk" class="group-btn open has-active" onclick="toggleGroup('lk')">
+          <span>LABA KOTOR</span>
+          <span class="caret">▶</span>
+        </button>
+        <div id="sub-lk" class="sub-tabs">
+          <button type="button" class="sub-btn active" data-tab="input" onclick="switchTab('input')">Input Laba Kotor</button>
+          <button type="button" class="sub-btn" data-tab="laporan" onclick="switchTab('laporan')">Laporan Laba Kotor</button>
+        </div>
+      </div>
+
+      <!-- TAB 2: SALES PBS/CBS -->
+      <div class="nav-group">
+        <button type="button" class="tab-btn" data-tab="pbscbs" onclick="switchTab('pbscbs')">
+          <span>SALES PBS/CBS</span>
+        </button>
+      </div>
+
+      <!-- GROUP 3: LABA BERSIH VERSI KASIR -->
+      <div class="nav-group">
+        <button type="button" id="group-lb" class="group-btn open" onclick="toggleGroup('lb')">
+          <span>LABA BERSIH VERSI KASIR</span>
+          <span class="caret">▶</span>
+        </button>
+        <div id="sub-lb" class="sub-tabs">
+          <button type="button" class="sub-btn" data-tab="input-lb" onclick="switchTab('input-lb')">Input Laba Bersih</button>
+          <button type="button" class="sub-btn" data-tab="laporan-lb" onclick="switchTab('laporan-lb')">Laporan Laba Bersih</button>
+        </div>
+      </div>
+
+      <!-- GROUP 4: LABA BERSIH VERSI MUTASI BANK -->
+      <div class="nav-group">
+        <button type="button" id="group-mb" class="group-btn open" onclick="toggleGroup('mb')">
+          <span>LABA BERSIH VERSI MUTASI BANK</span>
+          <span class="caret">▶</span>
+        </button>
+        <div id="sub-mb" class="sub-tabs">
+          <button type="button" class="sub-btn" data-tab="input-mb" onclick="switchTab('input-mb')">Input Mutasi Bank</button>
+          <button type="button" class="sub-btn" data-tab="laporan-mb" onclick="switchTab('laporan-mb')">Laporan Mutasi Bank</button>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <button type="button" class="lock-btn" onclick="lockEntryPin()">🔒 Kunci PIN</button>
+      </div>
+    </nav>
+
+    <!-- SUB-TAB: INPUT LABA KOTOR -->
     <div id="tab-input" class="content">
       <div class="top-date-box">
         <div id="dateModeBar" class="mode-bar hidden">
           <div>
-            <span id="dateSavedBadge" class="badge-warn">Tanggal ini sudah tersimpan</span>
+            <span class="badge-warn">Tanggal ini sudah tersimpan</span>
             <span id="lockStatusText" class="muted" style="margin-left:8px;"></span>
           </div>
           <div class="mode-btns">
@@ -113,7 +239,6 @@
           </div>
         </div>
 
-        <!-- CASH LABA KOTOR -->
         <div class="section">
           <div class="section-head">
             <h2>Cash Laba Kotor</h2>
@@ -122,9 +247,7 @@
               <button type="button" class="sm blue" onclick="syncCashFromSheet()">↻ Refresh Laba Kotor</button>
             </div>
           </div>
-          <p class="muted" style="margin-top:0;">
-            Nominal Total Laba Kotor otomatis ditarik dari tab RINCIAN_OWNER sesuai tanggalnya
-          </p>
+          <p class="muted" style="margin-top:0;">Nominal Total Laba Kotor otomatis ditarik dari tab RINCIAN_OWNER sesuai tanggalnya</p>
           <div id="syncStatus" class="muted"></div>
           <div id="cashList" class="cash-list"></div>
         </div>
@@ -150,17 +273,17 @@
         </div>
 
         <div class="actions">
-          <button type="button" id="btnSubmitReport" class="primary" onclick="generateReport()">Submit & Lihat Laporan →</button>
+          <button type="button" id="btnSubmitReport" class="primary" onclick="generateReport()">Submit &amp; Lihat Laporan →</button>
           <button type="button" id="btnClearForm" onclick="clearFormForNextDay()">Kosongkan Form</button>
         </div>
       </fieldset>
     </div>
 
-    <!-- TAB 2: LAPORAN LABA KOTOR -->
+    <!-- SUB-TAB: LAPORAN LABA KOTOR -->
     <div id="tab-laporan" class="content hidden">
       <div class="actions" style="margin-top:0; justify-content: space-between;">
         <div>
-          <h2 style="margin:0;">LABA KOTOR</h2>
+          <h2 style="margin:0;">LAPORAN LABA KOTOR</h2>
           <span id="summaryInfo" class="muted">Belum ada data tersubmit.</span>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -184,7 +307,7 @@
         </div>
         <div>
           <label>Filter Tambahan</label>
-          <select id="filterMode" onchange="toggleFilterMode('lk'); rebuildTablesFromHistory();">
+          <select id="filterMode" onchange="toggleFilterMode(); rebuildTablesFromHistory();">
             <option value="all">Semua Baris</option>
             <option value="range">Rentang Tanggal</option>
           </select>
@@ -198,6 +321,14 @@
           <input type="date" id="filterEndDate" onchange="rebuildTablesFromHistory()" />
         </div>
         <div>
+          <label>Filter Notes (MIX GJ)</label>
+          <select id="filterMixGj" onchange="rebuildTablesFromHistory()">
+            <option value="all">Semua Notes</option>
+            <option value="only">Khusus Notes "MIX GJ"</option>
+            <option value="exclude">Tanpa Notes "MIX GJ"</option>
+          </select>
+        </div>
+        <div>
           <button type="button" onclick="resetReportFilters()">Reset Filter</button>
         </div>
       </div>
@@ -206,13 +337,7 @@
         <table id="reportTable">
           <thead>
             <tr>
-              <th>TANGGAL</th>
-              <th>NAMA ITEM</th>
-              <th>DEBET</th>
-              <th>KREDIT</th>
-              <th>KETERANGAN</th>
-              <th>NO PO</th>
-              <th>SALDO AKHIR</th>
+              <th>TANGGAL</th><th>NAMA ITEM</th><th>DEBET</th><th>KREDIT</th><th>KETERANGAN</th><th>NO PO</th><th>SALDO AKHIR</th>
             </tr>
           </thead>
           <tbody id="reportBody"></tbody>
@@ -221,7 +346,7 @@
       </div>
     </div>
 
-    <!-- TAB 3: SALES PBS/CBS -->
+    <!-- TAB: SALES PBS/CBS -->
     <div id="tab-pbscbs" class="content hidden">
       <div class="actions" style="margin-top:0; justify-content: space-between;">
         <div>
@@ -238,13 +363,7 @@
       <div class="table-wrap">
         <table id="pbsTable">
           <thead>
-            <tr>
-              <th>TANGGAL</th>
-              <th>NAMA ITEM</th>
-              <th>NOMINAL</th>
-              <th>KETERANGAN</th>
-              <th>NO PO</th>
-            </tr>
+            <tr><th>TANGGAL</th><th>NAMA ITEM</th><th>NOMINAL</th><th>KETERANGAN</th><th>NO PO</th></tr>
           </thead>
           <tbody id="pbsBody"></tbody>
           <tfoot id="pbsFoot"></tfoot>
@@ -252,8 +371,8 @@
       </div>
     </div>
 
-    <!-- TAB 4: LABA BERSIH VERSI KASIR -->
-    <div id="tab-lababersih" class="content hidden">
+    <!-- SUB-TAB: INPUT LABA BERSIH -->
+    <div id="tab-input-lb" class="content hidden">
       <div class="top-date-box">
         <div id="lbDateModeBar" class="mode-bar hidden">
           <div>
@@ -282,7 +401,7 @@
 
       <fieldset id="lbEditableArea" style="border:none; margin:0; padding:0;">
         <div class="section">
-          <h2 style="margin-bottom:14px;">Rincian Laba Bersih Versi Kasir</h2>
+          <h2 style="margin-bottom:14px;">Input Laba Bersih Versi Kasir</h2>
           <div class="vertical-form">
             <div class="v-field">
               <label>Cashless (Otomatis dari RINCIAN_OWNER)</label>
@@ -296,9 +415,15 @@
               <label>Cash (Otomatis dari RINCIAN_OWNER)</label>
               <input type="text" id="lbCash" class="readonly-auto" readonly placeholder="0" />
             </div>
-            <div class="v-field">
-              <label>Pengeluaran via Kas (Isi Manual — isi 0 jika tidak ada)</label>
-              <input type="text" inputmode="numeric" id="lbPengeluaranKas" class="money-input" placeholder="0" oninput="updateLbTotalDisplay()" />
+            <div class="v-field split-2">
+              <div>
+                <label>Pengeluaran via Kas (Isi Manual — isi 0 jika tidak ada)</label>
+                <input type="text" inputmode="numeric" id="lbPengeluaranKas" class="money-input" placeholder="0" oninput="updateLbTotalDisplay()" />
+              </div>
+              <div>
+                <label>Keterangan Pengeluaran</label>
+                <input type="text" id="lbKeteranganPengeluaran" placeholder="Contoh: Beli plastik, ATK, konsumsi" />
+              </div>
             </div>
             <div class="v-field total-box">
               <label style="color:#065f46;">TOTAL LABA BERSIH VERSI KASIR</label>
@@ -313,31 +438,256 @@
           </div>
         </div>
       </fieldset>
+    </div>
 
-      <div class="section">
-        <div class="section-head">
-          <h2>Riwayat Laporan Laba Bersih Tersubmit</h2>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" class="sm" onclick="copyLbTable()">Copy ke Google Sheets</button>
-            <button type="button" class="sm primary" onclick="exportLbExcel()">Download Excel (.xlsx)</button>
+    <!-- SUB-TAB: LAPORAN LABA BERSIH -->
+    <div id="tab-laporan-lb" class="content hidden">
+      <div class="actions" style="margin-top:0; justify-content: space-between;">
+        <div>
+          <h2 style="margin:0;">LAPORAN LABA BERSIH VERSI KASIR</h2>
+          <span id="lbSummaryInfo" class="muted">Belum ada data tersubmit.</span>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" onclick="switchTab('input-lb')">← Kembali ke Input</button>
+          <button type="button" onclick="copyLbTable()">Copy ke Google Sheets</button>
+          <button type="button" class="primary" onclick="exportLbExcel()">Download Excel (.xlsx)</button>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <div>
+          <label>Periode / Mode Tampilan</label>
+          <select id="lbViewScope" onchange="onLbScopeChange()">
+            <option value="all_submitted">Keseluruhan Tanggal Tersubmit</option>
+            <option value="range">Periode Tanggal Tertentu</option>
+            <option value="by_date">Per Tanggal Tertentu</option>
+          </select>
+        </div>
+        <div id="lbSpecificDateWrap" class="hidden">
+          <label>Pilih Tanggal Laporan</label>
+          <select id="lbSpecificDate" onchange="renderLbHistoryTable()"></select>
+        </div>
+        <div id="lbRangeStartWrap" class="hidden">
+          <label>Dari Tanggal</label>
+          <input type="date" id="lbFilterStartDate" onchange="renderLbHistoryTable()" />
+        </div>
+        <div id="lbRangeEndWrap" class="hidden">
+          <label>Sampai Tanggal</label>
+          <input type="date" id="lbFilterEndDate" onchange="renderLbHistoryTable()" />
+        </div>
+        <div>
+          <button type="button" onclick="resetLbFilters()">Reset Filter</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table id="lbTable">
+          <thead>
+            <tr>
+              <th>TANGGAL</th><th>CASHLESS</th><th>TRANSFER KE BRI</th><th>CASH</th><th>PENGELUARAN VIA KAS</th><th>KETERANGAN PENGELUARAN</th><th>TOTAL LABA BERSIH</th>
+            </tr>
+          </thead>
+          <tbody id="lbBody"></tbody>
+          <tfoot id="lbFoot"></tfoot>
+        </table>
+      </div>
+    </div>
+
+    <!-- SUB-TAB: INPUT MUTASI BANK -->
+    <div id="tab-input-mb" class="content hidden">
+      <div class="top-date-box">
+        <div id="mbDateModeBar" class="mode-bar hidden">
+          <div>
+            <span class="badge-warn">Tanggal ini sudah tersimpan</span>
+            <span id="mbLockStatusText" class="muted" style="margin-left:8px;"></span>
+          </div>
+          <div class="mode-btns">
+            <button type="button" id="btnMbReview" class="sm mode-btn active" onclick="setMbDateMode('review')">Review</button>
+            <button type="button" id="btnMbEdit" class="sm mode-btn" onclick="requestEditPin('mb')">Edit</button>
           </div>
         </div>
-        <div class="table-wrap">
-          <table id="lbTable">
-            <thead>
-              <tr>
-                <th>TANGGAL</th>
-                <th>CASHLESS</th>
-                <th>TRANSFER KE BRI</th>
-                <th>CASH</th>
-                <th>PENGELUARAN VIA KAS</th>
-                <th>TOTAL LABA BERSIH</th>
-              </tr>
-            </thead>
-            <tbody id="lbBody"></tbody>
-            <tfoot id="lbFoot"></tfoot>
-          </table>
+        <div class="grid">
+          <div>
+            <label>Tanggal Mutasi Bank</label>
+            <input type="date" id="mbDate" onchange="onMbDateChange()" />
+          </div>
+          <div style="grid-column: span 2; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <span id="mbDateInfo" class="muted">Pilih tanggal untuk sinkron QRIS, Debit &amp; Kartu Kredit (BRI vs Bank Lain dari JSON).</span>
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="sm" onclick="openUrlModal()">⚙ URL Web App</button>
+              <button type="button" class="sm blue" onclick="syncCashFromSheet()">↻ Refresh input_kasir</button>
+            </div>
+          </div>
         </div>
+      </div>
+
+      <fieldset id="mbEditableArea" style="border:none; margin:0; padding:0;">
+        <!-- SALDO AWAL DI ATAS -->
+        <div class="section">
+          <h2>Saldo Awal Mutasi Bank</h2>
+          <div class="grid">
+            <div>
+              <label>Saldo Awal (Isi Manual — kosongkan untuk pakai Saldo Akhir hari sebelumnya)</label>
+              <input type="text" inputmode="numeric" id="mbSaldoAwalInput" class="money-input" placeholder="Otomatis dari hari sebelumnya" oninput="updateMbCalc()" />
+            </div>
+            <div>
+              <span id="mbSaldoAwalHint" class="muted">Saldo Awal aktif: 0</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <h2>QRIS, Debit Card &amp; Kartu Kredit</h2>
+
+          <!-- QRIS < 100rb tanpa kotak Adm -->
+          <div class="pay-row single">
+            <div>
+              <label>QRIS &lt; 100 Ribu (Bebas Potongan Adm)</label>
+              <input type="text" inputmode="numeric" id="mbQrisBawah" class="money-input" placeholder="0" oninput="updateMbCalc()" />
+            </div>
+          </div>
+
+          <div class="pay-row">
+            <div><label>QRIS &gt; 100 Ribu</label><input type="text" inputmode="numeric" id="mbQrisAtas" class="money-input" placeholder="0" oninput="updateMbCalc()" /></div>
+            <div><label>Adm QRIS (0,7%)</label><input type="text" id="mbAdmQrisAtas" class="readonly-auto" readonly /></div>
+            <div><label>Total QRIS &gt; 100rb Net</label><input type="text" id="mbQrisAtasNet" class="readonly-auto" readonly /></div>
+          </div>
+
+          <div class="pay-row">
+            <div><label>Debit BRI (JSON)</label><input type="text" inputmode="numeric" id="mbDebitBri" class="money-input" placeholder="0" oninput="updateMbCalc()" /></div>
+            <div><label>Adm Debit BRI (0,15%)</label><input type="text" id="mbAdmDebitBri" class="readonly-auto" readonly /></div>
+            <div><label>Total Debit BRI Net</label><input type="text" id="mbDebitBriNet" class="readonly-auto" readonly /></div>
+          </div>
+
+          <div class="pay-row">
+            <div><label>Debit Bank Lain (JSON)</label><input type="text" inputmode="numeric" id="mbDebitLain" class="money-input" placeholder="0" oninput="updateMbCalc()" /></div>
+            <div><label>Adm Debit Bank Lain (1%)</label><input type="text" id="mbAdmDebitLain" class="readonly-auto" readonly /></div>
+            <div><label>Total Debit Bank Lain Net</label><input type="text" id="mbDebitLainNet" class="readonly-auto" readonly /></div>
+          </div>
+
+          <div class="pay-row">
+            <div><label>Kartu Kredit BRI (JSON)</label><input type="text" inputmode="numeric" id="mbKkBri" class="money-input" placeholder="0" oninput="updateMbCalc()" /></div>
+            <div><label>Adm KK BRI (1,5%)</label><input type="text" id="mbAdmKkBri" class="readonly-auto" readonly /></div>
+            <div><label>Total KK BRI Net</label><input type="text" id="mbKkBriNet" class="readonly-auto" readonly /></div>
+          </div>
+
+          <div class="pay-row">
+            <div><label>Kartu Kredit Bank Lain (JSON)</label><input type="text" inputmode="numeric" id="mbKkLain" class="money-input" placeholder="0" oninput="updateMbCalc()" /></div>
+            <div><label>Adm KK Bank Lain (1,8%)</label><input type="text" id="mbAdmKkLain" class="readonly-auto" readonly /></div>
+            <div><label>Total KK Bank Lain Net</label><input type="text" id="mbKkLainNet" class="readonly-auto" readonly /></div>
+          </div>
+        </div>
+
+        <div class="section">
+          <h2>Transfer Masuk &amp; Transfer Keluar (Manual)</h2>
+          <div class="tf-subgrid">
+            <div class="tf-box">
+              <div class="section-head">
+                <h3>Transfer Masuk</h3>
+                <button type="button" class="sm blue" onclick="addTransferRow('in')">+ Tambah</button>
+              </div>
+              <div id="tfInContainer"></div>
+            </div>
+            <div class="tf-box">
+              <div class="section-head">
+                <h3>Transfer Keluar</h3>
+                <button type="button" class="sm blue" onclick="addTransferRow('out')">+ Tambah</button>
+              </div>
+              <div id="tfOutContainer"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <h2>Adm Bank, Bunga Bank &amp; Penyesuaian</h2>
+          <div class="grid">
+            <div><label>Adm Bank (Manual)</label><input type="text" inputmode="numeric" id="mbAdmBank" class="money-input" placeholder="0" oninput="updateMbCalc()" /></div>
+            <div><label>Bunga Bank (Manual)</label><input type="text" inputmode="numeric" id="mbBungaBank" class="money-input" placeholder="0" oninput="updateMbCalc()" /></div>
+            <div><label>Penyesuaian (Manual)</label><input type="text" inputmode="numeric" id="mbPenyesuaian" class="money-input" placeholder="0" oninput="updateMbCalc()" /></div>
+          </div>
+
+          <div class="total-strip">
+            <div>
+              <div style="font-weight:700; color:#065f46;">PROYEKSI SALDO AKHIR HARI INI</div>
+              <div class="muted" style="font-size:12px;">Saldo Awal + Mutasi Bersih Hari Ini</div>
+            </div>
+            <span id="mbTotalDisplay" class="val">0</span>
+          </div>
+
+          <div class="actions">
+            <button type="button" id="btnSubmitMb" class="primary" onclick="submitMutasiBank()">Submit &amp; Lihat Laporan Mutasi →</button>
+            <button type="button" id="btnClearMb" onclick="clearMbForm()">Kosongkan Form</button>
+          </div>
+        </div>
+      </fieldset>
+    </div>
+
+    <!-- SUB-TAB: LAPORAN MUTASI BANK (VERTIKAL SEPERTI GAMBAR) -->
+    <div id="tab-laporan-mb" class="content hidden">
+      <div class="actions" style="margin-top:0; justify-content: space-between;">
+        <div>
+          <h2 style="margin:0;">LAPORAN MUTASI BANK</h2>
+          <span id="mbSummaryInfo" class="muted">Belum ada data mutasi bank tersubmit.</span>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" onclick="switchTab('input-mb')">← Kembali ke Input</button>
+          <button type="button" onclick="copyMbTable()">Copy ke Google Sheets</button>
+          <button type="button" class="primary" onclick="exportMbExcel()">Download Excel (.xlsx)</button>
+        </div>
+      </div>
+
+      <!-- Filter periode tanpa Saldo Awal Manual -->
+      <div class="filter-bar">
+        <div>
+          <label>Periode / Mode Tampilan</label>
+          <select id="mbViewScope" onchange="onMbScopeChange()">
+            <option value="range">Periode Tanggal Tertentu</option>
+            <option value="all_submitted">Keseluruhan Tanggal Tersubmit</option>
+            <option value="by_date">Per Tanggal Tertentu</option>
+          </select>
+        </div>
+        <div id="mbRangeStartWrap">
+          <label>Dari Tanggal</label>
+          <input type="date" id="mbFilterStartDate" onchange="renderMbReport()" />
+        </div>
+        <div id="mbRangeEndWrap">
+          <label>Sampai Tanggal</label>
+          <input type="date" id="mbFilterEndDate" onchange="renderMbReport()" />
+        </div>
+        <div id="mbSpecificDateWrap" class="hidden">
+          <label>Pilih Tanggal Detail</label>
+          <select id="mbSpecificDate" onchange="renderMbReport()"></select>
+        </div>
+        <div>
+          <button type="button" onclick="resetMbFilters()">Reset Filter</button>
+        </div>
+      </div>
+
+      <!-- Summary Cards Periode -->
+      <div id="mbSummaryCards" class="summary-grid"></div>
+
+      <!-- Tabel Vertikal -->
+      <div class="table-wrap">
+        <table id="mbVerticalTable">
+          <thead>
+            <tr>
+              <th>TANGGAL</th>
+              <th>JENIS PEMBAYARAN</th>
+              <th>SUMBER DANA</th>
+              <th>DEBET</th>
+              <th>KREDIT</th>
+              <th>SALDO</th>
+              <th>NOTES</th>
+            </tr>
+          </thead>
+          <tbody id="mbVerticalBody"></tbody>
+        </table>
+      </div>
+
+      <!-- Tombol Simpan ke Sheet -->
+      <div class="actions" style="justify-content:flex-end; margin-top:14px;">
+        <span id="mbSaveSheetStatus" class="muted" style="margin-right:auto;"></span>
+        <button type="button" id="btnSaveMbSheet" class="blue" onclick="saveMbToSheet()">Simpan ke Sheet</button>
       </div>
     </div>
   </div>
@@ -353,7 +703,7 @@
       </div>
       <div style="display:flex; justify-content:flex-end; gap:8px;">
         <button type="button" onclick="closeModal('urlModal')">Batal</button>
-        <button type="button" class="blue" onclick="saveUrlAndSync()">Simpan & Sinkron</button>
+        <button type="button" class="blue" onclick="saveUrlAndSync()">Simpan &amp; Sinkron</button>
       </div>
     </div>
   </div>
@@ -365,9 +715,9 @@
       <p class="muted" style="margin-top:0;">Masukkan PIN administrator untuk membuka mode <b>Edit</b>.</p>
       <div style="margin-bottom:12px;">
         <label>PIN</label>
-        <input type="password" inputmode="numeric" maxlength="6" id="adminPinInput" placeholder="Masukkan PIN" onkeydown="if(event.key==='Enter')verifyAdminPin()" />
+        <input type="password" inputmode="numeric" maxlength="6" id="adminPinInput" placeholder="Masukkan PIN" oninput="clearPinFeedback()" onkeydown="if(event.key==='Enter')verifyAdminPin()" />
       </div>
-      <div id="pinError" class="badge-err hidden" style="margin-bottom:12px;">PIN salah. Coba lagi.</div>
+      <div id="pinFeedback" class="hidden" style="margin-bottom:12px;"></div>
       <div style="display:flex; justify-content:flex-end; gap:8px;">
         <button type="button" onclick="closeModal('pinModal')">Batal</button>
         <button type="button" class="blue" onclick="verifyAdminPin()">Konfirmasi</button>
@@ -376,100 +726,127 @@
   </div>
 
   <script>
+    const ENTRY_PIN = '248613';
     const ADMIN_PIN = '2486';
     const STORAGE_KEY_REPORTS = 'bsw_lk_submissions_v1';
     const STORAGE_KEY_LB = 'bsw_lb_submissions_v1';
+    const STORAGE_KEY_MB = 'bsw_mb_submissions_v3';
     const REPORT_HEADERS = ['TANGGAL', 'NAMA ITEM', 'DEBET', 'KREDIT', 'KETERANGAN', 'NO PO', 'SALDO AKHIR'];
     const PBS_HEADERS = ['TANGGAL', 'NAMA ITEM', 'NOMINAL', 'KETERANGAN', 'NO PO'];
-    const LB_HEADERS = ['TANGGAL', 'CASHLESS', 'TRANSFER KE BRI', 'CASH', 'PENGELUARAN VIA KAS', 'TOTAL LABA BERSIH'];
+    const LB_HEADERS = ['TANGGAL', 'CASHLESS', 'TRANSFER KE BRI', 'CASH', 'PENGELUARAN VIA KAS', 'KETERANGAN PENGELUARAN', 'TOTAL LABA BERSIH'];
+    const MB_HEADERS = ['TANGGAL', 'JENIS PEMBAYARAN', 'SUMBER DANA', 'DEBET', 'KREDIT', 'SALDO', 'NOTES'];
 
-    let sheetOwnerRows = [];      // { date, amount, cashless, transferBri, cash }
-    let cashEntries = [];         // { date, amount }
+    let sheetOwnerRows = [];
+    let sheetInputKasirRows = [];
+    let cashEntries = [];
     let rawPurchaseRows = [];
     let rawReturRows = [];
     let rawPbsCbsRows = [];
     let skippedUnpaidCount = 0;
     let submissionsByDate = {};
     let lbSubmissionsByDate = {};
+    let mbSubmissionsByDate = {};
 
     let visibleReportRows = [];
     let visiblePbsRows = [];
-    let currentDateMode = 'new';  // 'new' | 'review' | 'edit'
-    let currentLbMode = 'new';    // 'new' | 'review' | 'edit'
-    let pendingPinTarget = 'lk';  // 'lk' | 'lb'
+    let visibleLbRows = [];
+    let visibleMbVerticalRows = [];
+    let currentDateMode = 'new';
+    let currentLbMode = 'new';
+    let currentMbMode = 'new';
+    let pendingPinTarget = 'lk';
+    let pinVerifyTimer = null;
 
     window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('entryPinInput').focus();
       loadSubmissions();
+      ensureDefaultTransferRows();
       populateReportDateDropdown();
+      populateLbDateDropdown();
+      populateMbDateDropdown();
       rebuildTablesFromHistory();
       renderLbHistoryTable();
+      onMbScopeChange();
+      renderMbReport();
 
       const savedUrl = localStorage.getItem('bsw_gs_webapp_url') || '';
-      if (savedUrl) {
-        syncCashFromSheet();
-      } else {
-        document.getElementById('syncStatus').innerHTML =
-          '<span class="muted">URL Web App belum diatur. Klik <b>⚙ URL Web App</b> untuk mengisi.</span>';
-      }
+      if (savedUrl) syncCashFromSheet();
+      else document.getElementById('syncStatus').innerHTML = '<span class="muted">URL Web App belum diatur. Klik <b>⚙ URL Web App</b> untuk mengisi.</span>';
       renderCashList();
     });
 
+    function verifyEntryPin() {
+      const val = document.getElementById('entryPinInput').value.trim();
+      if (val === ENTRY_PIN) {
+        document.getElementById('entryPinGate').classList.add('hidden');
+        document.getElementById('entryPinError').textContent = '';
+        document.getElementById('entryPinInput').value = '';
+      } else {
+        document.getElementById('entryPinError').textContent = 'PIN salah. Silakan coba lagi.';
+      }
+    }
+    function lockEntryPin() {
+      document.getElementById('entryPinGate').classList.remove('hidden');
+      document.getElementById('entryPinInput').value = '';
+      document.getElementById('entryPinError').textContent = '';
+      document.getElementById('entryPinInput').focus();
+    }
+
     function loadSubmissions() {
-      try {
-        submissionsByDate = JSON.parse(localStorage.getItem(STORAGE_KEY_REPORTS) || '{}');
-      } catch (_) { submissionsByDate = {}; }
-      try {
-        lbSubmissionsByDate = JSON.parse(localStorage.getItem(STORAGE_KEY_LB) || '{}');
-      } catch (_) { lbSubmissionsByDate = {}; }
+      try { submissionsByDate = JSON.parse(localStorage.getItem(STORAGE_KEY_REPORTS) || '{}'); } catch (_) { submissionsByDate = {}; }
+      try { lbSubmissionsByDate = JSON.parse(localStorage.getItem(STORAGE_KEY_LB) || '{}'); } catch (_) { lbSubmissionsByDate = {}; }
+      try { mbSubmissionsByDate = JSON.parse(localStorage.getItem(STORAGE_KEY_MB) || '{}'); } catch (_) { mbSubmissionsByDate = {}; }
     }
+    function saveSubmissions() { localStorage.setItem(STORAGE_KEY_REPORTS, JSON.stringify(submissionsByDate)); }
+    function saveLbSubmissions() { localStorage.setItem(STORAGE_KEY_LB, JSON.stringify(lbSubmissionsByDate)); }
+    function saveMbSubmissions() { localStorage.setItem(STORAGE_KEY_MB, JSON.stringify(mbSubmissionsByDate)); }
 
-    function saveSubmissions() {
-      localStorage.setItem(STORAGE_KEY_REPORTS, JSON.stringify(submissionsByDate));
-    }
-
-    function saveLbSubmissions() {
-      localStorage.setItem(STORAGE_KEY_LB, JSON.stringify(lbSubmissionsByDate));
+    function toggleGroup(group) {
+      const btn = document.getElementById('group-' + group);
+      const sub = document.getElementById('sub-' + group);
+      const willOpen = sub.classList.contains('collapsed');
+      sub.classList.toggle('collapsed', !willOpen);
+      btn.classList.toggle('open', willOpen);
     }
 
     function switchTab(tab) {
-      document.getElementById('tab-input').classList.toggle('hidden', tab !== 'input');
-      document.getElementById('tab-laporan').classList.toggle('hidden', tab !== 'laporan');
-      document.getElementById('tab-pbscbs').classList.toggle('hidden', tab !== 'pbscbs');
-      document.getElementById('tab-lababersih').classList.toggle('hidden', tab !== 'lababersih');
-      const btns = document.querySelectorAll('.tab-btn');
-      btns[0].classList.toggle('active', tab === 'input');
-      btns[1].classList.toggle('active', tab === 'laporan');
-      btns[2].classList.toggle('active', tab === 'pbscbs');
-      btns[3].classList.toggle('active', tab === 'lababersih');
+      ['input', 'laporan', 'pbscbs', 'input-lb', 'laporan-lb', 'input-mb', 'laporan-mb'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.tabs [data-tab]').forEach(el => {
+        el.classList.toggle('active', el.dataset.tab === tab);
+      });
+      const lkActive = tab === 'input' || tab === 'laporan';
+      const lbActive = tab === 'input-lb' || tab === 'laporan-lb';
+      const mbActive = tab === 'input-mb' || tab === 'laporan-mb';
+      document.getElementById('group-lk').classList.toggle('has-active', lkActive);
+      document.getElementById('group-lb').classList.toggle('has-active', lbActive);
+      document.getElementById('group-mb').classList.toggle('has-active', mbActive);
+      if (lkActive) { document.getElementById('sub-lk').classList.remove('collapsed'); document.getElementById('group-lk').classList.add('open'); }
+      if (lbActive) { document.getElementById('sub-lb').classList.remove('collapsed'); document.getElementById('group-lb').classList.add('open'); }
+      if (mbActive) { document.getElementById('sub-mb').classList.remove('collapsed'); document.getElementById('group-mb').classList.add('open'); }
     }
 
-    function openUrlModal() {
-      document.getElementById('modalWebAppUrl').value = localStorage.getItem('bsw_gs_webapp_url') || '';
-      document.getElementById('urlModal').classList.remove('hidden');
-      document.getElementById('modalWebAppUrl').focus();
-    }
-
+    function openUrlModal() { document.getElementById('modalWebAppUrl').value = localStorage.getItem('bsw_gs_webapp_url') || ''; document.getElementById('urlModal').classList.remove('hidden'); document.getElementById('modalWebAppUrl').focus(); }
     function closeModal(id) {
+      if (pinVerifyTimer) { clearTimeout(pinVerifyTimer); pinVerifyTimer = null; }
       document.getElementById(id).classList.add('hidden');
     }
-
-    function onBackdropClick(e, id) {
-      if (e.target.id === id) closeModal(id);
-    }
-
+    function onBackdropClick(e, id) { if (e.target.id === id) closeModal(id); }
     function saveUrlAndSync() {
       const url = document.getElementById('modalWebAppUrl').value.trim().replace(/\s+/g, '');
       if (!url) return alert('Masukkan URL Web App dulu.');
-      localStorage.setItem('bsw_gs_webapp_url', url);
-      closeModal('urlModal');
-      syncCashFromSheet();
+      localStorage.setItem('bsw_gs_webapp_url', url); closeModal('urlModal'); syncCashFromSheet();
     }
 
     function fmtComma(num) {
       if (num === '' || num === null || num === undefined || isNaN(num)) return '';
       return Math.round(Number(num)).toLocaleString('en-US');
     }
-
+    function fmtNumOrBlank(num) {
+      if (num === '' || num === null || num === undefined || isNaN(num)) return '';
+      return Math.round(Number(num)).toLocaleString('en-US');
+    }
     function parseCommaNumber(val) {
       if (typeof val === 'number') return isNaN(val) ? 0 : val;
       let s = String(val || '').trim();
@@ -479,70 +856,32 @@
       const n = Number(s);
       return isNaN(n) ? 0 : n;
     }
-
-    document.querySelectorAll('.money-input').forEach(inp => {
-      inp.addEventListener('input', () => {
-        const raw = inp.value.replace(/[^\d-]/g, '');
-        if (!raw || raw === '-') { inp.value = raw; return; }
-        const neg = raw.startsWith('-');
-        const digits = raw.replace(/-/g, '');
-        inp.value = (neg ? '-' : '') + Number(digits).toLocaleString('en-US');
-      });
+    document.addEventListener('input', (e) => {
+      if (!e.target.classList || !e.target.classList.contains('money-input')) return;
+      const raw = e.target.value.replace(/[^\d-]/g, '');
+      if (!raw || raw === '-') { e.target.value = raw; return; }
+      const neg = raw.startsWith('-'), digits = raw.replace(/-/g, '');
+      e.target.value = (neg ? '-' : '') + Number(digits).toLocaleString('en-US');
     });
 
-    function fmtDateDMY(iso) {
-      if (!iso || iso === '0000-00-00') return '';
-      const [y, m, d] = iso.split('-');
-      return `${d}/${m}/${y}`;
-    }
-
+    const BULAN_ID = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+    function fmtDateDMY(iso) { if (!iso || iso === '0000-00-00') return ''; const [y, m, d] = iso.split('-'); return `${d}/${m}/${y}`; }
+    function fmtDateIndo(iso) { if (!iso) return ''; const [y, m, d] = iso.split('-'); return `${Number(d)} ${BULAN_ID[Number(m)-1] || m} ${y}`; }
     function parseExcelDate(val) {
       if (!val) return '';
-      if (val instanceof Date && !isNaN(val)) {
-        return `${val.getFullYear()}-${String(val.getMonth()+1).padStart(2,'0')}-${String(val.getDate()).padStart(2,'0')}`;
-      }
-      if (typeof val === 'number') {
-        const d = XLSX.SSF.parse_date_code(val);
-        if (d) return `${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}`;
-      }
+      if (val instanceof Date && !isNaN(val)) return `${val.getFullYear()}-${String(val.getMonth()+1).padStart(2,'0')}-${String(val.getDate()).padStart(2,'0')}`;
+      if (typeof val === 'number') { const d = XLSX.SSF.parse_date_code(val); if (d) return `${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}`; }
       const s = String(val).trim();
       if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
-      if (/^\d{2}[-\/]\d{2}[-\/]\d{4}/.test(s)) {
-        const [d, m, y] = s.slice(0, 10).split(/[-\/]/);
-        return `${y}-${m}-${d}`;
-      }
+      if (/^\d{2}[-\/]\d{2}[-\/]\d{4}/.test(s)) { const [d, m, y] = s.slice(0, 10).split(/[-\/]/); return `${y}-${m}-${d}`; }
       const dt = new Date(s);
-      if (!isNaN(dt)) {
-        return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
-      }
+      if (!isNaN(dt)) return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
       return '';
     }
-
-    function colLetterToIndex(letter) {
-      const s = String(letter || '').trim().toUpperCase();
-      let idx = 0;
-      for (let i = 0; i < s.length; i++) idx = idx * 26 + (s.charCodeAt(i) - 64);
-      return idx - 1;
-    }
-
-    function getCellByLetter(rowCells, letter) {
-      const idx = colLetterToIndex(letter);
-      return idx >= 0 && idx < rowCells.length ? rowCells[idx] : '';
-    }
-
-    function getPaidAction(val) {
-      if (val === true) return 'paid';
-      if (val === false || val === null || val === undefined) return 'skip';
-      const s = String(val).trim().toLowerCase();
-      if (s === '1' || s === 'true' || s === 'paid') return 'paid';
-      if (s === '2') return 'retur2';
-      return 'skip';
-    }
-
-    function isPbsOrCbs(notes) {
-      return /\b(cbs|pbs)\b/i.test(String(notes || ''));
-    }
-
+    function colLetterToIndex(letter) { const s = String(letter || '').trim().toUpperCase(); let idx = 0; for (let i = 0; i < s.length; i++) idx = idx * 26 + (s.charCodeAt(i) - 64); return idx - 1; }
+    function getCellByLetter(rowCells, letter) { const idx = colLetterToIndex(letter); return idx >= 0 && idx < rowCells.length ? rowCells[idx] : ''; }
+    function getPaidAction(val) { if (val === true) return 'paid'; if (val === false || val === null || val === undefined) return 'skip'; const s = String(val).trim().toLowerCase(); if (s === '1' || s === 'true' || s === 'paid') return 'paid'; if (s === '2') return 'retur2'; return 'skip'; }
+    function isPbsOrCbs(notes) { return /\b(cbs|pbs)\b/i.test(String(notes || '')); }
     function pickField(obj, candidates) {
       const keys = Object.keys(obj || {});
       for (const cand of candidates) {
@@ -552,53 +891,151 @@
       return 0;
     }
 
-    // --- PIN ADMIN ---
+    function parsePaymentsFromJson(rawJson) {
+      const out = { debitBri: 0, debitLain: 0, kkBri: 0, kkLain: 0 };
+      if (!rawJson) return out;
+      try {
+        const parsed = typeof rawJson === 'string' ? JSON.parse(rawJson) : rawJson;
+        const list = Array.isArray(parsed) ? parsed
+          : (Array.isArray(parsed.items) ? parsed.items : (Array.isArray(parsed.debit) ? parsed.debit : []));
+        list.forEach(item => {
+          const jenis = String(item.jenis || item.tipe || item.type || item.kategori || item.category || item.method || item.metode || '').toLowerCase();
+          const bank = String(item.bank || item.namaBank || item.provider || item.keterangan || item.note || '').toUpperCase();
+          const nom = parseCommaNumber(item.nominalAkhir ?? item.total ?? item.finalAmount ?? item.amount ?? item.nominal ?? item.jumlah ?? item.value ?? 0);
+          if (nom <= 0) return;
+          const isBRI = bank.includes('BRI');
+          if (jenis.includes('kredit') || jenis.includes('credit') || jenis.includes('kk')) {
+            if (isBRI) out.kkBri += nom; else out.kkLain += nom;
+          } else if (!jenis || jenis.includes('debit')) {
+            if (isBRI) out.debitBri += nom; else out.debitLain += nom;
+          }
+        });
+      } catch (_) {}
+      return out;
+    }
+
+    function clearPinFeedback() {
+      const el = document.getElementById('pinFeedback');
+      el.className = 'hidden';
+      el.textContent = '';
+    }
     function requestEditPin(target) {
+      if (pinVerifyTimer) { clearTimeout(pinVerifyTimer); pinVerifyTimer = null; }
       pendingPinTarget = target || 'lk';
       document.getElementById('adminPinInput').value = '';
-      document.getElementById('pinError').classList.add('hidden');
+      clearPinFeedback();
       document.getElementById('pinModal').classList.remove('hidden');
       document.getElementById('adminPinInput').focus();
     }
-
     function verifyAdminPin() {
       const pin = document.getElementById('adminPinInput').value.trim();
+      const fb = document.getElementById('pinFeedback');
+      if (!pin) {
+        fb.className = 'badge-err';
+        fb.textContent = 'Silakan masukkan PIN terlebih dahulu.';
+        return;
+      }
       if (pin === ADMIN_PIN) {
-        closeModal('pinModal');
-        if (pendingPinTarget === 'lb') setLbDateMode('edit');
-        else setDateMode('edit');
+        fb.className = 'badge-ok';
+        fb.textContent = 'PIN benar.';
+        const target = pendingPinTarget;
+        if (pinVerifyTimer) clearTimeout(pinVerifyTimer);
+        pinVerifyTimer = setTimeout(() => {
+          pinVerifyTimer = null;
+          closeModal('pinModal');
+          if (target === 'lb') setLbDateMode('edit');
+          else if (target === 'mb') setMbDateMode('edit');
+          else setDateMode('edit');
+        }, 450);
       } else {
-        document.getElementById('pinError').classList.remove('hidden');
+        fb.className = 'badge-err';
+        fb.textContent = 'PIN salah. Coba lagi.';
       }
     }
 
-    // --- TAB 1: LABA KOTOR ---
+    async function syncCashFromSheet() {
+      const baseUrl = (localStorage.getItem('bsw_gs_webapp_url') || '').trim().replace(/\s+/g, '');
+      const statusEl = document.getElementById('syncStatus');
+      if (!baseUrl) { statusEl.innerHTML = '<span class="badge-err">URL Web App belum diisi. Klik ⚙ URL Web App.</span>'; return; }
+      const cleanBase = baseUrl.replace(/([?&])action=[^&]*/g, '').replace(/\?$/, '');
+      const fetchUrl = cleanBase + (cleanBase.includes('?') ? '&' : '?') + 'action=getAllData&_t=' + Date.now();
+      statusEl.textContent = 'Menarik data dari Laporan Kasir...';
+      try {
+        const res = await fetch(fetchUrl);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const text = await res.text();
+        if (text.trim().startsWith('<!DOCTYPE') || text.trim().startsWith('<html')) throw new Error('Respons HTML. Cek deployment Apps Script.');
+        const json = JSON.parse(text);
+
+        const rows = Array.isArray(json) ? json : (Array.isArray(json.ownerData) ? json.ownerData : (json.data || []));
+        sheetOwnerRows = rows.map(r => ({
+          date: parseExcelDate(pickField(r, ['tanggal', 'date'])),
+          amount: parseCommaNumber(pickField(r, ['totalLabaKotor', 'total_laba_kotor', 'labakotor'])),
+          cashless: parseCommaNumber(pickField(r, ['cashless', 'totalCashless', 'nonTunai'])),
+          transferBri: parseCommaNumber(pickField(r, ['transferKeBri', 'transfer_ke_bri', 'transferBri', 'transfer_bri', 'tfBri', 'bri'])),
+          cash: parseCommaNumber(pickField(r, ['cash', 'tunai', 'totalCash']))
+        })).filter(x => x.date).sort((a, b) => a.date.localeCompare(b.date));
+
+        const ikRaw = Array.isArray(json.inputKasir) ? json.inputKasir : (Array.isArray(json.input_kasir) ? json.input_kasir : []);
+        if (ikRaw.length) {
+          sheetInputKasirRows = ikRaw.map(r => {
+            const p = parsePaymentsFromJson(r.jsonRaw || r.json || r.detailJson || '');
+            return {
+              date: parseExcelDate(pickField(r, ['tanggal', 'date'])),
+              qrisBawah: parseCommaNumber(pickField(r, ['qrisDiBawah100', 'qrisBawah100', 'qris_bawah_100', 'qrisDibawah100'])),
+              qrisAtas: parseCommaNumber(pickField(r, ['qrisDiAtas100', 'qrisAtas100', 'qris_atas_100', 'qrisDiatas100'])),
+              debitBri: parseCommaNumber(r.debitBri) || p.debitBri,
+              debitLain: parseCommaNumber(r.debitBankLain || r.debitLain) || p.debitLain,
+              kkBri: parseCommaNumber(r.kkBri || r.kreditBri) || p.kkBri,
+              kkLain: parseCommaNumber(r.kkLain || r.kreditLain) || p.kkLain
+            };
+          }).filter(x => x.date);
+        } else if (Array.isArray(json.kasirData)) {
+          const mapByDate = {};
+          json.kasirData.forEach(r => {
+            const tgl = parseExcelDate(r.tanggal);
+            if (!tgl) return;
+            if (!mapByDate[tgl]) mapByDate[tgl] = { date: tgl, qrisBawah: 0, qrisAtas: 0, debitBri: 0, debitLain: 0, kkBri: 0, kkLain: 0 };
+            const p = parsePaymentsFromJson(r.detail || {});
+            mapByDate[tgl].qrisBawah += parseCommaNumber(r.qrisUnder100);
+            mapByDate[tgl].qrisAtas += parseCommaNumber(r.qrisOver100);
+            mapByDate[tgl].debitBri += p.debitBri || parseCommaNumber(r.totalDebit);
+            mapByDate[tgl].debitLain += p.debitLain;
+            mapByDate[tgl].kkBri += p.kkBri;
+            mapByDate[tgl].kkLain += p.kkLain || parseCommaNumber(r.totalKredit);
+          });
+          sheetInputKasirRows = Object.values(mapByDate);
+        }
+
+        statusEl.innerHTML = `<span class="badge-ok">✓ Tersinkron (${sheetOwnerRows.length} tgl owner, ${sheetInputKasirRows.length} tgl mutasi)</span>`;
+        const trxDate = document.getElementById('trxDate').value;
+        if (trxDate && currentDateMode !== 'review') applySheetCashForDate(trxDate);
+        const lbDate = document.getElementById('lbDate').value;
+        if (lbDate && currentLbMode !== 'review') applySheetLbForDate(lbDate);
+        const mbDate = document.getElementById('mbDate').value;
+        if (mbDate && currentMbMode !== 'review') applySheetMbForDate(mbDate);
+      } catch (err) {
+        statusEl.innerHTML = `<span class="badge-err">Gagal sinkron: ${err.message}</span>`;
+      }
+    }
+
+    // --- LABA KOTOR ---
     function onTrxDateChange() {
       const date = document.getElementById('trxDate').value;
-      if (!date) {
-        document.getElementById('dateModeBar').classList.add('hidden');
-        document.getElementById('trxDateInfo').textContent = 'Pilih tanggal transaksi di kalender.';
-        return;
-      }
+      if (!date) { document.getElementById('dateModeBar').classList.add('hidden'); return; }
       document.getElementById('saldoDate').value = date;
       document.getElementById('purchaseOverrideDate').value = date;
-
       const existing = submissionsByDate[date];
       if (existing) {
         document.getElementById('dateModeBar').classList.remove('hidden');
-        loadSubmissionIntoForm(existing);
-        setDateMode('review');
-        document.getElementById('trxDateInfo').innerHTML =
-          `Data tanggal <b>${fmtDateDMY(date)}</b> ditemukan. Mode <b>Review</b> aktif (terkunci).`;
+        loadSubmissionIntoForm(existing); setDateMode('review');
+        document.getElementById('trxDateInfo').innerHTML = `Data tanggal <b>${fmtDateDMY(date)}</b> ditemukan. Mode <b>Review</b> aktif.`;
       } else {
         document.getElementById('dateModeBar').classList.add('hidden');
-        setDateMode('new');
-        applySheetCashForDate(date);
-        document.getElementById('trxDateInfo').innerHTML =
-          `Tanggal aktif: <b>${fmtDateDMY(date)}</b> (input baru).`;
+        setDateMode('new'); applySheetCashForDate(date);
+        document.getElementById('trxDateInfo').innerHTML = `Tanggal aktif: <b>${fmtDateDMY(date)}</b> (input baru).`;
       }
     }
-
     function loadSubmissionIntoForm(sub) {
       document.getElementById('saldoDate').value = sub.saldoDate || sub.trxDate || '';
       document.getElementById('saldoAmount').value = sub.saldoAmount ? fmtComma(sub.saldoAmount) : '';
@@ -608,212 +1045,77 @@
       rawReturRows = Array.isArray(sub.rawReturRows) ? sub.rawReturRows.slice() : [];
       rawPbsCbsRows = Array.isArray(sub.rawPbsCbsRows) ? sub.rawPbsCbsRows.slice() : [];
       skippedUnpaidCount = Number(sub.skippedUnpaidCount || 0);
-      renderCashList();
-      updateUploadStatus();
+      renderCashList(); updateUploadStatus();
     }
-
     function setDateMode(mode) {
-      currentDateMode = mode;
-      const isReadOnly = mode === 'review';
-      document.getElementById('formEditableArea').querySelectorAll('input, button').forEach(el => {
-        if (el.id === 'btnClearForm') return;
-        el.disabled = isReadOnly;
-      });
-      document.getElementById('btnModeReview').classList.toggle('active', mode === 'review');
-      document.getElementById('btnModeEdit').classList.toggle('active', mode === 'edit');
-      document.getElementById('lockStatusText').textContent = isReadOnly
-        ? 'Mode Review: hanya melihat, tidak bisa mengedit.'
-        : 'Mode Edit terbuka (PIN terverifikasi).';
+      currentDateMode = mode; const ro = mode === 'review';
+      document.getElementById('formEditableArea').querySelectorAll('input, button').forEach(el => { if (el.id !== 'btnClearForm') el.disabled = ro; });
+      document.getElementById('btnModeReview').classList.toggle('active', ro);
+      document.getElementById('btnModeEdit').classList.toggle('active', !ro);
+      document.getElementById('lockStatusText').textContent = ro ? 'Mode Review: hanya melihat.' : 'Mode Edit terbuka.';
     }
-
-    async function syncCashFromSheet() {
-      const baseUrl = (localStorage.getItem('bsw_gs_webapp_url') || '').trim().replace(/\s+/g, '');
-      const statusEl = document.getElementById('syncStatus');
-      if (!baseUrl) {
-        statusEl.innerHTML = '<span class="badge-err">URL Web App belum diisi. Klik ⚙ URL Web App.</span>';
-        return;
-      }
-      let fetchUrl = baseUrl + (baseUrl.includes('?') ? '&' : '?') + (baseUrl.includes('action=') ? '' : 'action=getOwner&') + '_t=' + Date.now();
-      statusEl.textContent = 'Menarik data dari Laporan Kasir...';
-      try {
-        const res = await fetch(fetchUrl);
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const text = await res.text();
-        if (text.trim().startsWith('<!DOCTYPE') || text.trim().startsWith('<html')) {
-          throw new Error('Respons HTML. Cek deployment Apps Script (New version & Anyone).');
-        }
-        const json = JSON.parse(text);
-        const rows = Array.isArray(json) ? json : (Array.isArray(json.ownerData) ? json.ownerData : (json.data || []));
-        sheetOwnerRows = rows
-          .map(r => ({
-            date: parseExcelDate(pickField(r, ['tanggal', 'date'])),
-            amount: parseCommaNumber(pickField(r, ['totalLabaKotor', 'total_laba_kotor', 'labakotor'])),
-            cashless: parseCommaNumber(pickField(r, ['cashless', 'totalCashless', 'nonTunai'])),
-            transferBri: parseCommaNumber(pickField(r, ['transferKeBri', 'transfer_ke_bri', 'transferBri', 'transfer_bri', 'tfBri', 'bri'])),
-            cash: parseCommaNumber(pickField(r, ['cash', 'tunai', 'totalCash']))
-          }))
-          .filter(x => x.date)
-          .sort((a, b) => a.date.localeCompare(b.date));
-
-        statusEl.innerHTML = `<span class="badge-ok">✓ Tersinkron (${sheetOwnerRows.length} tanggal di RINCIAN_OWNER)</span>`;
-        const trxDate = document.getElementById('trxDate').value;
-        if (trxDate && currentDateMode !== 'review') applySheetCashForDate(trxDate);
-
-        const lbDate = document.getElementById('lbDate').value;
-        if (lbDate && currentLbMode !== 'review') applySheetLbForDate(lbDate);
-      } catch (err) {
-        statusEl.innerHTML = `<span class="badge-err">Gagal sinkron: ${err.message}</span>`;
-      }
-    }
-
-    function applySheetCashForDate(date) {
-      const found = sheetOwnerRows.find(r => r.date === date && r.amount > 0);
-      cashEntries = found ? [{ date: found.date, amount: found.amount }] : [];
-      renderCashList();
-    }
-
-    function removeCash(idx) {
-      if (currentDateMode === 'review') return;
-      cashEntries.splice(idx, 1);
-      renderCashList();
-    }
-
+    function applySheetCashForDate(date) { const found = sheetOwnerRows.find(r => r.date === date && r.amount > 0); cashEntries = found ? [{ date: found.date, amount: found.amount }] : []; renderCashList(); }
+    function removeCash(idx) { if (currentDateMode === 'review') return; cashEntries.splice(idx, 1); renderCashList(); }
     function renderCashList() {
       const el = document.getElementById('cashList');
-      if (!cashEntries.length) {
-        el.innerHTML = '<span class="muted">Belum ada nominal laba kotor untuk tanggal ini.</span>';
-        return;
-      }
-      el.innerHTML = cashEntries.map((c, i) => `
-        <div class="cash-item">
-          <span><b>${fmtDateDMY(c.date)}</b> — CASH LABA KOTOR BSW : ${fmtComma(c.amount)} <span class="badge" style="margin-left:6px;">Otomatis Kasir</span></span>
-          <button type="button" class="danger" onclick="removeCash(${i})" ${currentDateMode === 'review' ? 'disabled' : ''}>Hapus</button>
-        </div>
-      `).join('');
+      if (!cashEntries.length) { el.innerHTML = '<span class="muted">Belum ada nominal laba kotor untuk tanggal ini.</span>'; return; }
+      el.innerHTML = cashEntries.map((c, i) => `<div class="cash-item"><span><b>${fmtDateDMY(c.date)}</b> — CASH LABA KOTOR BSW : ${fmtComma(c.amount)} <span class="badge" style="margin-left:6px;">Otomatis Kasir</span></span><button type="button" class="danger" onclick="removeCash(${i})" ${currentDateMode === 'review' ? 'disabled' : ''}>Hapus</button></div>`).join('');
     }
-
     function updateUploadStatus() {
-      if (!rawPurchaseRows.length && !rawReturRows.length && !rawPbsCbsRows.length && !skippedUnpaidCount) {
-        document.getElementById('uploadStatus').innerHTML = '';
-        return;
-      }
+      if (!rawPurchaseRows.length && !rawReturRows.length && !rawPbsCbsRows.length && !skippedUnpaidCount) { document.getElementById('uploadStatus').innerHTML = ''; return; }
       const override = document.getElementById('purchaseOverrideDate').value;
-      const infoDate = override ? ` • Tanggal: <b>${fmtDateDMY(override)}</b>` : '';
-      document.getElementById('uploadStatus').innerHTML =
-        `<span class="badge">✓ ${rawPurchaseRows.length} Purchase Item</span>` +
-        `<span class="badge-retur">↩ ${rawReturRows.length} DEBIT RETUR (paid=2)</span>` +
-        `<span class="badge-purple">↪ ${rawPbsCbsRows.length} PBS/CBS</span>` +
-        (skippedUnpaidCount ? `<span class="badge-warn" style="margin-left:6px;">⊘ ${skippedUnpaidCount} diabaikan</span>` : '') +
-        `<span class="muted">${infoDate}</span>`;
+      document.getElementById('uploadStatus').innerHTML = `<span class="badge">✓ ${rawPurchaseRows.length} Purchase Item</span><span class="badge-retur">↩ ${rawReturRows.length} DEBIT RETUR (paid=2)</span><span class="badge-purple">↪ ${rawPbsCbsRows.length} PBS/CBS</span>` + (skippedUnpaidCount ? `<span class="badge-warn" style="margin-left:6px;">⊘ ${skippedUnpaidCount} diabaikan</span>` : '') + (override ? `<span class="muted"> • Tanggal: <b>${fmtDateDMY(override)}</b></span>` : '');
     }
-
     function processExcelFile(file) {
       if (!file) return;
       const reader = new FileReader();
       reader.onload = (e) => {
         const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
-        const ws = wb.Sheets[wb.SheetNames[0]];
-        const matrix = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+        const matrix = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
         const headers = (matrix[0] || []).map(h => String(h || '').trim().toLowerCase());
-        const findHeaderIdx = (name) => headers.findIndex(h => h === name);
-
-        const idxPaid = findHeaderIdx('paid');
-        const idxNotes = findHeaderIdx('notes');
-        const idxDate = findHeaderIdx('purchase date');
-        const idxPo = findHeaderIdx('purchase no');
-        const idxTotalAmt = findHeaderIdx('total amount') >= 0 ? findHeaderIdx('total amount') : colLetterToIndex('Q');
-        const idxPaidAmt = findHeaderIdx('paid amount') >= 0 ? findHeaderIdx('paid amount') : colLetterToIndex('R');
+        const find = (n) => headers.findIndex(h => h === n);
+        const idxPaid = find('paid'), idxNotes = find('notes'), idxDate = find('purchase date'), idxPo = find('purchase no');
+        const idxTotalAmt = find('total amount') >= 0 ? find('total amount') : colLetterToIndex('Q');
+        const idxPaidAmt = find('paid amount') >= 0 ? find('paid amount') : colLetterToIndex('R');
         const idxColQ = colLetterToIndex('Q');
-
-        rawPurchaseRows = [];
-        rawReturRows = [];
-        rawPbsCbsRows = [];
-        skippedUnpaidCount = 0;
-
+        rawPurchaseRows = []; rawReturRows = []; rawPbsCbsRows = []; skippedUnpaidCount = 0;
         for (let i = 1; i < matrix.length; i++) {
-          const r = matrix[i] || [];
-          const notes = String(idxNotes >= 0 ? r[idxNotes] : '').trim();
-          const origDate = parseExcelDate(idxDate >= 0 ? r[idxDate] : '');
-          const po = String(idxPo >= 0 ? r[idxPo] : '').trim();
+          const r = matrix[i] || [], notes = String(idxNotes >= 0 ? r[idxNotes] : '').trim(), origDate = parseExcelDate(idxDate >= 0 ? r[idxDate] : ''), po = String(idxPo >= 0 ? r[idxPo] : '').trim();
           const action = getPaidAction(idxPaid >= 0 ? r[idxPaid] : '');
-
-          const cellQ = getCellByLetter(r, 'Q');
-          const cellR = getCellByLetter(r, 'R');
+          const cellQ = getCellByLetter(r, 'Q'), cellR = getCellByLetter(r, 'R');
           const totalAmount = parseCommaNumber(cellQ !== '' ? cellQ : (idxTotalAmt >= 0 ? r[idxTotalAmt] : 0));
           const paidAmountR = parseCommaNumber(cellR !== '' ? cellR : (idxPaidAmt >= 0 ? r[idxPaidAmt] : 0));
-
           if (!(totalAmount > 0 || paidAmountR > 0 || po || notes)) continue;
           if (action === 'skip') { skippedUnpaidCount++; continue; }
-
           if (action === 'retur2') {
-            if (totalAmount > 0) {
-              if (isPbsOrCbs(notes)) rawPbsCbsRows.push({ origDate, amount: totalAmount, po, notes });
-              else rawPurchaseRows.push({ origDate, amount: totalAmount, po, notes });
-            }
+            if (totalAmount > 0) { if (isPbsOrCbs(notes)) rawPbsCbsRows.push({ origDate, amount: totalAmount, po, notes }); else rawPurchaseRows.push({ origDate, amount: totalAmount, po, notes }); }
             if (paidAmountR > 0) rawReturRows.push({ origDate, amount: paidAmountR, po, notes });
             continue;
           }
-
           const amount1 = idxTotalAmt === idxColQ ? totalAmount : parseCommaNumber(r[idxTotalAmt]);
-          if (isPbsOrCbs(notes)) rawPbsCbsRows.push({ origDate, amount: amount1, po, notes });
-          else rawPurchaseRows.push({ origDate, amount: amount1, po, notes });
+          if (isPbsOrCbs(notes)) rawPbsCbsRows.push({ origDate, amount: amount1, po, notes }); else rawPurchaseRows.push({ origDate, amount: amount1, po, notes });
         }
         updateUploadStatus();
       };
       reader.readAsArrayBuffer(file);
     }
-
     document.getElementById('excelFile').addEventListener('change', (e) => processExcelFile(e.target.files[0]));
     document.getElementById('purchaseOverrideDate').addEventListener('change', updateUploadStatus);
-
     function generateReport() {
-      if (currentDateMode === 'review') return alert('Mode Review aktif. Klik Edit & masukkan PIN 2486 untuk mengubah.');
-      const trxDate = document.getElementById('trxDate').value;
-      if (!trxDate) return alert('Pilih Tanggal Transaksi di bagian atas dulu.');
-
-      submissionsByDate[trxDate] = {
-        trxDate,
-        saldoDate: document.getElementById('saldoDate').value || trxDate,
-        saldoAmount: parseCommaNumber(document.getElementById('saldoAmount').value),
-        purchaseOverrideDate: document.getElementById('purchaseOverrideDate').value || trxDate,
-        cashEntries: cashEntries.slice(),
-        rawPurchaseRows: rawPurchaseRows.slice(),
-        rawReturRows: rawReturRows.slice(),
-        rawPbsCbsRows: rawPbsCbsRows.slice(),
-        skippedUnpaidCount
-      };
-      saveSubmissions();
-      populateReportDateDropdown(trxDate);
-      document.getElementById('reportViewScope').value = 'by_date';
-      onReportScopeChange();
-      rebuildTablesFromHistory();
-      clearFormForNextDay();
-      switchTab('laporan');
+      if (currentDateMode === 'review') return alert('Mode Review aktif. Klik Edit & masukkan PIN 2486.');
+      const trxDate = document.getElementById('trxDate').value; if (!trxDate) return alert('Pilih Tanggal Transaksi dulu.');
+      submissionsByDate[trxDate] = { trxDate, saldoDate: document.getElementById('saldoDate').value || trxDate, saldoAmount: parseCommaNumber(document.getElementById('saldoAmount').value), purchaseOverrideDate: document.getElementById('purchaseOverrideDate').value || trxDate, cashEntries: cashEntries.slice(), rawPurchaseRows: rawPurchaseRows.slice(), rawReturRows: rawReturRows.slice(), rawPbsCbsRows: rawPbsCbsRows.slice(), skippedUnpaidCount };
+      saveSubmissions(); populateReportDateDropdown(trxDate); document.getElementById('reportViewScope').value = 'by_date'; onReportScopeChange(); rebuildTablesFromHistory(); clearFormForNextDay(); switchTab('laporan');
     }
-
     function clearFormForNextDay() {
-      currentDateMode = 'new';
-      document.getElementById('dateModeBar').classList.add('hidden');
-      document.getElementById('trxDate').value = '';
-      document.getElementById('saldoDate').value = '';
-      document.getElementById('saldoAmount').value = '';
-      document.getElementById('purchaseOverrideDate').value = '';
-      document.getElementById('excelFile').value = '';
-      document.getElementById('uploadStatus').innerHTML = '';
-      document.getElementById('trxDateInfo').textContent = 'Form kosong. Pilih tanggal transaksi di kalender untuk input berikutnya.';
-      cashEntries = []; rawPurchaseRows = []; rawReturRows = []; rawPbsCbsRows = []; skippedUnpaidCount = 0;
-      setDateMode('new');
-      renderCashList();
+      currentDateMode = 'new'; document.getElementById('dateModeBar').classList.add('hidden');
+      ['trxDate','saldoDate','saldoAmount','purchaseOverrideDate','excelFile'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('uploadStatus').innerHTML = ''; cashEntries = []; rawPurchaseRows = []; rawReturRows = []; rawPbsCbsRows = []; skippedUnpaidCount = 0; setDateMode('new'); renderCashList();
     }
 
-    // --- TAB 4: LABA BERSIH VERSI KASIR ---
+    // --- LABA BERSIH VERSI KASIR ---
     function onLbDateChange() {
-      const date = document.getElementById('lbDate').value;
-      if (!date) {
-        document.getElementById('lbDateModeBar').classList.add('hidden');
-        document.getElementById('lbDateInfo').textContent = 'Pilih tanggal pengisian.';
-        return;
-      }
+      const date = document.getElementById('lbDate').value; if (!date) { document.getElementById('lbDateModeBar').classList.add('hidden'); return; }
       const existing = lbSubmissionsByDate[date];
       if (existing) {
         document.getElementById('lbDateModeBar').classList.remove('hidden');
@@ -821,196 +1123,507 @@
         document.getElementById('lbTransferBri').value = fmtComma(existing.transferBri || 0);
         document.getElementById('lbCash').value = fmtComma(existing.cash || 0);
         document.getElementById('lbPengeluaranKas').value = fmtComma(existing.pengeluaranKas || 0);
-        updateLbTotalDisplay();
-        setLbDateMode('review');
-        document.getElementById('lbDateInfo').innerHTML = `Data tanggal <b>${fmtDateDMY(date)}</b> ditemukan. Mode <b>Review</b> aktif.`;
+        document.getElementById('lbKeteranganPengeluaran').value = existing.keteranganPengeluaran || '';
+        updateLbTotalDisplay(); setLbDateMode('review');
       } else {
         document.getElementById('lbDateModeBar').classList.add('hidden');
-        setLbDateMode('new');
-        applySheetLbForDate(date);
+        setLbDateMode('new'); applySheetLbForDate(date);
         document.getElementById('lbPengeluaranKas').value = '0';
+        document.getElementById('lbKeteranganPengeluaran').value = '';
         updateLbTotalDisplay();
       }
     }
-
     function applySheetLbForDate(date) {
       const found = sheetOwnerRows.find(r => r.date === date);
       document.getElementById('lbCashless').value = fmtComma(found ? found.cashless : 0);
       document.getElementById('lbTransferBri').value = fmtComma(found ? found.transferBri : 0);
       document.getElementById('lbCash').value = fmtComma(found ? found.cash : 0);
-      document.getElementById('lbDateInfo').innerHTML = found
-        ? `Data kasir tanggal <b>${fmtDateDMY(date)}</b> berhasil ditarik dari RINCIAN_OWNER.`
-        : `Belum ada data Cashless/BRI/Cash di RINCIAN_OWNER untuk tanggal <b>${fmtDateDMY(date)}</b>.`;
+      document.getElementById('lbDateInfo').innerHTML = found ? `Data kasir tanggal <b>${fmtDateDMY(date)}</b> ditarik dari RINCIAN_OWNER.` : `Belum ada data kasir untuk tanggal <b>${fmtDateDMY(date)}</b>.`;
       updateLbTotalDisplay();
     }
-
     function setLbDateMode(mode) {
-      currentLbMode = mode;
-      const isReadOnly = mode === 'review';
-      document.getElementById('lbPengeluaranKas').disabled = isReadOnly;
-      document.getElementById('btnSubmitLb').disabled = isReadOnly;
-      document.getElementById('btnLbReview').classList.toggle('active', mode === 'review');
-      document.getElementById('btnLbEdit').classList.toggle('active', mode === 'edit');
-      document.getElementById('lbLockStatusText').textContent = isReadOnly
-        ? 'Mode Review: hanya melihat.'
-        : 'Mode Edit terbuka (PIN terverifikasi).';
+      currentLbMode = mode; const ro = mode === 'review';
+      document.getElementById('lbPengeluaranKas').disabled = ro;
+      document.getElementById('lbKeteranganPengeluaran').disabled = ro;
+      document.getElementById('btnSubmitLb').disabled = ro;
+      document.getElementById('btnLbReview').classList.toggle('active', ro);
+      document.getElementById('btnLbEdit').classList.toggle('active', !ro);
+      document.getElementById('lbLockStatusText').textContent = ro ? 'Mode Review: hanya melihat.' : 'Mode Edit terbuka.';
     }
-
-    function updateLbTotalDisplay() {
-      const cashless = parseCommaNumber(document.getElementById('lbCashless').value);
-      const transferBri = parseCommaNumber(document.getElementById('lbTransferBri').value);
-      const cash = parseCommaNumber(document.getElementById('lbCash').value);
-      const pengeluaran = parseCommaNumber(document.getElementById('lbPengeluaranKas').value);
-      const total = cashless + transferBri + cash - pengeluaran;
-      document.getElementById('lbTotalDisplay').textContent = fmtComma(total);
-    }
-
+    function updateLbTotalDisplay() { const total = parseCommaNumber(document.getElementById('lbCashless').value) + parseCommaNumber(document.getElementById('lbTransferBri').value) + parseCommaNumber(document.getElementById('lbCash').value) - parseCommaNumber(document.getElementById('lbPengeluaranKas').value); document.getElementById('lbTotalDisplay').textContent = fmtComma(total); }
     function submitLabaBersih() {
-      if (currentLbMode === 'review') return alert('Mode Review aktif. Klik Edit & masukkan PIN 2486 untuk mengubah.');
-      const date = document.getElementById('lbDate').value;
-      if (!date) return alert('Pilih Tanggal Pengisian Laba Bersih dulu.');
-
-      const cashless = parseCommaNumber(document.getElementById('lbCashless').value);
-      const transferBri = parseCommaNumber(document.getElementById('lbTransferBri').value);
-      const cash = parseCommaNumber(document.getElementById('lbCash').value);
-      const pengeluaranKas = parseCommaNumber(document.getElementById('lbPengeluaranKas').value);
-      const total = cashless + transferBri + cash - pengeluaranKas;
-
-      lbSubmissionsByDate[date] = { date, cashless, transferBri, cash, pengeluaranKas, total };
-      saveLbSubmissions();
+      if (currentLbMode === 'review') return alert('Mode Review aktif. Klik Edit & masukkan PIN 2486.');
+      const date = document.getElementById('lbDate').value; if (!date) return alert('Pilih Tanggal dulu.');
+      const cashless = parseCommaNumber(document.getElementById('lbCashless').value), transferBri = parseCommaNumber(document.getElementById('lbTransferBri').value), cash = parseCommaNumber(document.getElementById('lbCash').value), pengeluaranKas = parseCommaNumber(document.getElementById('lbPengeluaranKas').value);
+      const keteranganPengeluaran = document.getElementById('lbKeteranganPengeluaran').value.trim();
+      lbSubmissionsByDate[date] = { date, cashless, transferBri, cash, pengeluaranKas, keteranganPengeluaran, total: cashless + transferBri + cash - pengeluaranKas };
+      saveLbSubmissions(); populateLbDateDropdown(date); document.getElementById('lbViewScope').value = 'by_date'; onLbScopeChange(); renderLbHistoryTable(); clearLbForm(); switchTab('laporan-lb');
+    }
+    function clearLbForm() { currentLbMode = 'new'; document.getElementById('lbDateModeBar').classList.add('hidden'); ['lbDate','lbCashless','lbTransferBri','lbCash','lbPengeluaranKas','lbKeteranganPengeluaran'].forEach(id => document.getElementById(id).value = ''); document.getElementById('lbTotalDisplay').textContent = '0'; setLbDateMode('new'); }
+    function populateLbDateDropdown(p) { const sel = document.getElementById('lbSpecificDate'), d = Object.keys(lbSubmissionsByDate).sort(); sel.innerHTML = d.length ? d.map(x => `<option value="${x}">${fmtDateDMY(x)}</option>`).join('') : '<option value="">Belum ada tanggal</option>'; if (p && d.includes(p)) sel.value = p; else if (d.length && !d.includes(sel.value)) sel.value = d[d.length - 1]; }
+    function onLbScopeChange() {
+      const scope = document.getElementById('lbViewScope').value;
+      document.getElementById('lbSpecificDateWrap').classList.toggle('hidden', scope !== 'by_date');
+      const isRange = scope === 'range';
+      document.getElementById('lbRangeStartWrap').classList.toggle('hidden', !isRange);
+      document.getElementById('lbRangeEndWrap').classList.toggle('hidden', !isRange);
       renderLbHistoryTable();
-      clearLbForm();
-      alert(`Laporan Laba Bersih tanggal ${fmtDateDMY(date)} berhasil disimpan.`);
     }
-
-    function clearLbForm() {
-      currentLbMode = 'new';
-      document.getElementById('lbDateModeBar').classList.add('hidden');
-      document.getElementById('lbDate').value = '';
-      document.getElementById('lbCashless').value = '';
-      document.getElementById('lbTransferBri').value = '';
-      document.getElementById('lbCash').value = '';
-      document.getElementById('lbPengeluaranKas').value = '';
-      document.getElementById('lbTotalDisplay').textContent = '0';
-      document.getElementById('lbDateInfo').textContent = 'Pilih tanggal pengisian untuk menarik Cashless, Transfer ke BRI, dan Cash.';
-      setLbDateMode('new');
-    }
-
+    function resetLbFilters() { document.getElementById('lbViewScope').value = 'all_submitted'; document.getElementById('lbFilterStartDate').value = ''; document.getElementById('lbFilterEndDate').value = ''; onLbScopeChange(); }
     function renderLbHistoryTable() {
-      const tbody = document.getElementById('lbBody');
-      const tfoot = document.getElementById('lbFoot');
-      const rows = Object.values(lbSubmissionsByDate).sort((a, b) => a.date.localeCompare(b.date));
+      const tbody = document.getElementById('lbBody'), tfoot = document.getElementById('lbFoot');
+      const scope = document.getElementById('lbViewScope').value, sp = document.getElementById('lbSpecificDate').value, st = document.getElementById('lbFilterStartDate').value, en = document.getElementById('lbFilterEndDate').value;
+      let rows = Object.values(lbSubmissionsByDate).sort((a, b) => a.date.localeCompare(b.date));
+      if (scope === 'by_date') rows = sp ? rows.filter(r => r.date === sp) : [];
+      else if (scope === 'range') rows = rows.filter(r => (!st || r.date >= st) && (!en || r.date <= en));
+      visibleLbRows = rows;
+      tbody.innerHTML = rows.map(r => `<tr style="cursor:pointer;" onclick="switchTab('input-lb'); document.getElementById('lbDate').value='${r.date}'; onLbDateChange();"><td style="text-align:center;">${fmtDateDMY(r.date)}</td><td class="num">${fmtComma(r.cashless)}</td><td class="num">${fmtComma(r.transferBri)}</td><td class="num">${fmtComma(r.cash)}</td><td class="num">${fmtComma(r.pengeluaranKas)}</td><td>${r.keteranganPengeluaran || ''}</td><td class="num" style="font-weight:700;">${fmtComma(r.total)}</td></tr>`).join('');
+      if (!rows.length) { tfoot.innerHTML = ''; document.getElementById('lbSummaryInfo').textContent = 'Belum ada data sesuai filter.'; return; }
+      const sum = (k) => rows.reduce((s, r) => s + (Number(r[k]) || 0), 0);
+      tfoot.innerHTML = `<tr><td style="text-align:center;">TOTAL</td><td class="num">${fmtComma(sum('cashless'))}</td><td class="num">${fmtComma(sum('transferBri'))}</td><td class="num">${fmtComma(sum('cash'))}</td><td class="num">${fmtComma(sum('pengeluaranKas'))}</td><td></td><td class="num">${fmtComma(sum('total'))}</td></tr>`;
+      document.getElementById('lbSummaryInfo').textContent = `${rows.length} tanggal ditampilkan • Total Laba Bersih: ${fmtComma(sum('total'))}`;
+    }
+    function copyLbTable() { if (!visibleLbRows.length) return alert('Belum ada data.'); const sum = (k) => visibleLbRows.reduce((s, r) => s + (Number(r[k]) || 0), 0); navigator.clipboard.writeText([LB_HEADERS.join('\t'), ...visibleLbRows.map(r => [fmtDateDMY(r.date), r.cashless, r.transferBri, r.cash, r.pengeluaranKas, r.keteranganPengeluaran || '', r.total].join('\t')), ['TOTAL', sum('cashless'), sum('transferBri'), sum('cash'), sum('pengeluaranKas'), '', sum('total')].join('\t')].join('\n')).then(() => alert('Berhasil di-copy!')); }
+    function exportLbExcel() { if (!visibleLbRows.length) return alert('Belum ada data.'); const sum = (k) => visibleLbRows.reduce((s, r) => s + (Number(r[k]) || 0), 0); const ws = XLSX.utils.json_to_sheet([...visibleLbRows.map(r => ({ TANGGAL: fmtDateDMY(r.date), CASHLESS: r.cashless, 'TRANSFER KE BRI': r.transferBri, CASH: r.cash, 'PENGELUARAN VIA KAS': r.pengeluaranKas, 'KETERANGAN PENGELUARAN': r.keteranganPengeluaran || '', 'TOTAL LABA BERSIH': r.total })), { TANGGAL: 'TOTAL', CASHLESS: sum('cashless'), 'TRANSFER KE BRI': sum('transferBri'), CASH: sum('cash'), 'PENGELUARAN VIA KAS': sum('pengeluaranKas'), 'KETERANGAN PENGELUARAN': '', 'TOTAL LABA BERSIH': sum('total') }], { header: LB_HEADERS }); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'LABA BERSIH'); XLSX.writeFile(wb, 'Laba-Bersih-Versi-Kasir-BSW.xlsx'); }
 
-      tbody.innerHTML = rows.map(r => `<tr style="cursor:pointer;" onclick="document.getElementById('lbDate').value='${r.date}'; onLbDateChange();" title="Klik untuk Review/Edit tanggal ini">
-        <td style="text-align:center;">${fmtDateDMY(r.date)}</td>
-        <td class="num">${fmtComma(r.cashless)}</td>
-        <td class="num">${fmtComma(r.transferBri)}</td>
-        <td class="num">${fmtComma(r.cash)}</td>
-        <td class="num">${fmtComma(r.pengeluaranKas)}</td>
-        <td class="num" style="font-weight:700;">${fmtComma(r.total)}</td>
-      </tr>`).join('');
+    // --- MUTASI BANK ---
+    function ensureDefaultTransferRows() {
+      if (!document.getElementById('tfInContainer').children.length) addTransferRow('in');
+      if (!document.getElementById('tfOutContainer').children.length) addTransferRow('out');
+    }
+    function addTransferRow(type, nominal = '', ket = '') {
+      const container = document.getElementById(type === 'in' ? 'tfInContainer' : 'tfOutContainer');
+      const div = document.createElement('div');
+      div.className = 'tf-row';
+      div.innerHTML = `
+        <input type="text" inputmode="numeric" class="money-input tf-nom" placeholder="Nominal" value="${nominal ? fmtComma(nominal) : ''}" oninput="updateMbCalc()" />
+        <input type="text" class="tf-ket" placeholder="Keterangan" value="${ket || ''}" />
+        <button type="button" class="danger" onclick="this.parentElement.remove(); updateMbCalc();">✕</button>
+      `;
+      container.appendChild(div);
+    }
+    function getTransferRows(type) {
+      const container = document.getElementById(type === 'in' ? 'tfInContainer' : 'tfOutContainer');
+      return Array.from(container.querySelectorAll('.tf-row')).map(row => ({
+        nominal: parseCommaNumber(row.querySelector('.tf-nom').value),
+        keterangan: row.querySelector('.tf-ket').value.trim()
+      })).filter(r => r.nominal !== 0 || r.keterangan !== '');
+    }
+    function setTransferRows(type, rows) {
+      const container = document.getElementById(type === 'in' ? 'tfInContainer' : 'tfOutContainer');
+      container.innerHTML = '';
+      if (!rows || !rows.length) addTransferRow(type);
+      else rows.forEach(r => addTransferRow(type, r.nominal, r.keterangan));
+    }
+    function getPrevSaldoAkhir(date) {
+      const dates = Object.keys(mbSubmissionsByDate).filter(d => d < date).sort();
+      if (!dates.length) return 0;
+      return Number(mbSubmissionsByDate[dates[dates.length - 1]].saldoAkhir || 0);
+    }
+    function onMbDateChange() {
+      const date = document.getElementById('mbDate').value;
+      if (!date) { document.getElementById('mbDateModeBar').classList.add('hidden'); return; }
+      const existing = mbSubmissionsByDate[date];
+      if (existing) {
+        document.getElementById('mbDateModeBar').classList.remove('hidden');
+        fillMbForm(existing); setMbDateMode('review');
+      } else {
+        document.getElementById('mbDateModeBar').classList.add('hidden');
+        setMbDateMode('new'); applySheetMbForDate(date);
+      }
+    }
+    function fillMbForm(d) {
+      document.getElementById('mbSaldoAwalInput').value = d.saldoAwalManual !== undefined && d.saldoAwalManual !== null && d.saldoAwalManual !== '' ? fmtComma(d.saldoAwalManual) : '';
+      document.getElementById('mbQrisBawah').value = fmtComma(d.qrisBawah || 0);
+      document.getElementById('mbQrisAtas').value = fmtComma(d.qrisAtas || 0);
+      document.getElementById('mbDebitBri').value = fmtComma(d.debitBri || 0);
+      document.getElementById('mbDebitLain').value = fmtComma(d.debitLain || 0);
+      document.getElementById('mbKkBri').value = fmtComma(d.kkBri || 0);
+      document.getElementById('mbKkLain').value = fmtComma(d.kkLain || 0);
+      setTransferRows('in', d.transferIn || []);
+      setTransferRows('out', d.transferOut || []);
+      document.getElementById('mbAdmBank').value = fmtComma(d.admBank || 0);
+      document.getElementById('mbBungaBank').value = fmtComma(d.bungaBank || 0);
+      document.getElementById('mbPenyesuaian').value = fmtComma(d.penyesuaian || 0);
+      updateMbCalc();
+    }
+    function applySheetMbForDate(date) {
+      const f = sheetInputKasirRows.find(r => r.date === date);
+      fillMbForm({
+        saldoAwalManual: '',
+        qrisBawah: f ? f.qrisBawah : 0, qrisAtas: f ? f.qrisAtas : 0,
+        debitBri: f ? f.debitBri : 0, debitLain: f ? f.debitLain : 0,
+        kkBri: f ? f.kkBri : 0, kkLain: f ? f.kkLain : 0,
+        transferIn: [], transferOut: [], admBank: 0, bungaBank: 0, penyesuaian: 0
+      });
+      document.getElementById('mbDateInfo').innerHTML = f
+        ? `Data input_kasir tanggal <b>${fmtDateDMY(date)}</b> berhasil ditarik.`
+        : `Belum ada data input_kasir tersinkron untuk tanggal <b>${fmtDateDMY(date)}</b> (bisa isi manual).`;
+    }
+    function setMbDateMode(mode) {
+      currentMbMode = mode; const ro = mode === 'review';
+      document.getElementById('mbEditableArea').querySelectorAll('input, button').forEach(el => {
+        if (el.id !== 'btnClearMb') el.disabled = ro;
+      });
+      document.getElementById('btnMbReview').classList.toggle('active', ro);
+      document.getElementById('btnMbEdit').classList.toggle('active', !ro);
+      document.getElementById('mbLockStatusText').textContent = ro ? 'Mode Review: hanya melihat.' : 'Mode Edit terbuka.';
+    }
+    function computeMbValues() {
+      const qrisBawah = parseCommaNumber(document.getElementById('mbQrisBawah').value);
+      const admQrisBawah = 0;
+      const qrisBawahNet = qrisBawah;
 
-      if (!rows.length) { tfoot.innerHTML = ''; return; }
-      const sumCashless = rows.reduce((s, r) => s + r.cashless, 0);
-      const sumBri = rows.reduce((s, r) => s + r.transferBri, 0);
-      const sumCash = rows.reduce((s, r) => s + r.cash, 0);
-      const sumOut = rows.reduce((s, r) => s + r.pengeluaranKas, 0);
-      const sumTotal = rows.reduce((s, r) => s + r.total, 0);
-      tfoot.innerHTML = `<tr>
-        <td style="text-align:center;">TOTAL</td>
-        <td class="num">${fmtComma(sumCashless)}</td>
-        <td class="num">${fmtComma(sumBri)}</td>
-        <td class="num">${fmtComma(sumCash)}</td>
-        <td class="num">${fmtComma(sumOut)}</td>
-        <td class="num">${fmtComma(sumTotal)}</td>
-      </tr>`;
+      const qrisAtas = parseCommaNumber(document.getElementById('mbQrisAtas').value);
+      const admQrisAtas = Math.round(qrisAtas * 0.007);
+      const qrisAtasNet = qrisAtas - admQrisAtas;
+
+      const debitBri = parseCommaNumber(document.getElementById('mbDebitBri').value);
+      const admDebitBri = Math.round(debitBri * 0.0015);
+      const debitBriNet = debitBri - admDebitBri;
+
+      const debitLain = parseCommaNumber(document.getElementById('mbDebitLain').value);
+      const admDebitLain = Math.round(debitLain * 0.01);
+      const debitLainNet = debitLain - admDebitLain;
+
+      const kkBri = parseCommaNumber(document.getElementById('mbKkBri').value);
+      const admKkBri = Math.round(kkBri * 0.015);
+      const kkBriNet = kkBri - admKkBri;
+
+      const kkLain = parseCommaNumber(document.getElementById('mbKkLain').value);
+      const admKkLain = Math.round(kkLain * 0.018);
+      const kkLainNet = kkLain - admKkLain;
+
+      const transferIn = getTransferRows('in');
+      const transferOut = getTransferRows('out');
+      const totalTfIn = transferIn.reduce((s, r) => s + r.nominal, 0);
+      const totalTfOut = transferOut.reduce((s, r) => s + r.nominal, 0);
+
+      const admBank = parseCommaNumber(document.getElementById('mbAdmBank').value);
+      const bungaBank = parseCommaNumber(document.getElementById('mbBungaBank').value);
+      const penyesuaian = parseCommaNumber(document.getElementById('mbPenyesuaian').value);
+
+      const date = document.getElementById('mbDate').value;
+      const rawAwal = document.getElementById('mbSaldoAwalInput').value.trim();
+      const saldoAwalManual = rawAwal !== '' ? parseCommaNumber(rawAwal) : null;
+      const saldoAwal = saldoAwalManual !== null ? saldoAwalManual : (date ? getPrevSaldoAkhir(date) : 0);
+
+      const saldoAkhir = saldoAwal
+        + qrisBawahNet
+        + qrisAtasNet
+        + (debitBriNet + debitLainNet)
+        + (kkBriNet + kkLainNet)
+        + totalTfIn
+        - totalTfOut
+        + bungaBank
+        - admBank
+        - penyesuaian;
+
+      return {
+        saldoAwalManual, saldoAwal,
+        qrisBawah, admQrisBawah, qrisBawahNet,
+        qrisAtas, admQrisAtas, qrisAtasNet,
+        debitBri, admDebitBri, debitBriNet,
+        debitLain, admDebitLain, debitLainNet,
+        kkBri, admKkBri, kkBriNet,
+        kkLain, admKkLain, kkLainNet,
+        transferIn, transferOut, totalTfIn, totalTfOut,
+        admBank, bungaBank, penyesuaian, saldoAkhir
+      };
+    }
+    function updateMbCalc() {
+      const v = computeMbValues();
+      document.getElementById('mbAdmQrisAtas').value = fmtComma(v.admQrisAtas);
+      document.getElementById('mbQrisAtasNet').value = fmtComma(v.qrisAtasNet);
+      document.getElementById('mbAdmDebitBri').value = fmtComma(v.admDebitBri);
+      document.getElementById('mbDebitBriNet').value = fmtComma(v.debitBriNet);
+      document.getElementById('mbAdmDebitLain').value = fmtComma(v.admDebitLain);
+      document.getElementById('mbDebitLainNet').value = fmtComma(v.debitLainNet);
+      document.getElementById('mbAdmKkBri').value = fmtComma(v.admKkBri);
+      document.getElementById('mbKkBriNet').value = fmtComma(v.kkBriNet);
+      document.getElementById('mbAdmKkLain').value = fmtComma(v.admKkLain);
+      document.getElementById('mbKkLainNet').value = fmtComma(v.kkLainNet);
+      document.getElementById('mbSaldoAwalHint').textContent = 'Saldo Awal aktif: ' + fmtComma(v.saldoAwal) + (v.saldoAwalManual !== null ? ' (Manual)' : ' (Otomatis hari sblmnya)');
+      document.getElementById('mbTotalDisplay').textContent = fmtComma(v.saldoAkhir);
+    }
+    function submitMutasiBank() {
+      if (currentMbMode === 'review') return alert('Mode Review aktif. Klik Edit & masukkan PIN 2486.');
+      const date = document.getElementById('mbDate').value;
+      if (!date) return alert('Pilih Tanggal Mutasi Bank dulu.');
+      const v = computeMbValues();
+      mbSubmissionsByDate[date] = { date, ...v };
+      saveMbSubmissions(); populateMbDateDropdown(date); renderMbReport(); clearMbForm(); switchTab('laporan-mb');
+    }
+    function clearMbForm() {
+      currentMbMode = 'new'; document.getElementById('mbDateModeBar').classList.add('hidden');
+      document.getElementById('mbDate').value = '';
+      fillMbForm({ saldoAwalManual: '', transferIn: [], transferOut: [] });
+      setMbDateMode('new');
+    }
+    function populateMbDateDropdown(p) {
+      const sel = document.getElementById('mbSpecificDate');
+      const d = Object.keys(mbSubmissionsByDate).sort();
+      sel.innerHTML = d.length ? d.map(x => `<option value="${x}">${fmtDateDMY(x)}</option>`).join('') : '<option value="">Belum ada tanggal</option>';
+      if (p && d.includes(p)) sel.value = p;
+      else if (d.length && !d.includes(sel.value)) sel.value = d[d.length - 1];
+    }
+    function onMbScopeChange() {
+      const scope = document.getElementById('mbViewScope').value;
+      const isRange = scope === 'range';
+      document.getElementById('mbRangeStartWrap').classList.toggle('hidden', !isRange);
+      document.getElementById('mbRangeEndWrap').classList.toggle('hidden', !isRange);
+      document.getElementById('mbSpecificDateWrap').classList.toggle('hidden', scope !== 'by_date');
+      renderMbReport();
+    }
+    function resetMbFilters() {
+      document.getElementById('mbViewScope').value = 'all_submitted';
+      document.getElementById('mbFilterStartDate').value = '';
+      document.getElementById('mbFilterEndDate').value = '';
+      onMbScopeChange();
     }
 
-    function copyLbTable() {
-      const rows = Object.values(lbSubmissionsByDate).sort((a, b) => a.date.localeCompare(b.date));
-      if (!rows.length) return alert('Belum ada data Laba Bersih.');
-      const sum = (k) => rows.reduce((s, r) => s + (Number(r[k]) || 0), 0);
-      const tsv = [
-        LB_HEADERS.join('\t'),
-        ...rows.map(r => [fmtDateDMY(r.date), r.cashless, r.transferBri, r.cash, r.pengeluaranKas, r.total].join('\t')),
-        ['TOTAL', sum('cashless'), sum('transferBri'), sum('cash'), sum('pengeluaranKas'), sum('total')].join('\t')
-      ].join('\n');
-      navigator.clipboard.writeText(tsv).then(() => alert('Data Laba Bersih berhasil di-copy!'));
+    function buildVerticalRowsForDay(d) {
+      const tgl = fmtDateIndo(d.date);
+      let saldo = Number(d.saldoAwal || 0);
+      const out = [];
+      const pushRow = (jenis, sumber, debet, kredit, saldoVal, notes, cls, isOutflow) => {
+        out.push({
+          date: d.date,
+          TANGGAL: tgl,
+          'JENIS PEMBAYARAN': jenis,
+          'SUMBER DANA': sumber,
+          DEBET: debet === '' ? '' : Math.round(debet),
+          KREDIT: kredit === '' ? '' : Math.round(kredit),
+          SALDO: saldoVal === '' ? '' : Math.round(saldoVal),
+          NOTES: notes || '',
+          cls: cls || '',
+          alignClass: isOutflow ? 'align-right' : 'align-left'
+        });
+      };
+
+      pushRow('', 'SALDO AWAL', saldo, '', saldo, '', 'row-saldo', false);
+
+      const qrisBawah = Number(d.qrisBawah || 0);
+      saldo += qrisBawah;
+      pushRow('', 'QRIS < 100,000', qrisBawah, '', saldo, '', '', false);
+
+      const qrisAtas = Number(d.qrisAtas || 0);
+      const admQris = Math.round(qrisAtas * 0.007);
+      saldo += qrisAtas;
+      pushRow('QRIS', 'QRIS > 100,000', qrisAtas, '', '', '', '', false);
+      saldo -= admQris;
+      pushRow('', 'ADM QRIS', '', admQris, saldo, '', 'mb-sub', true);
+
+      const debBri = Number(d.debitBri || 0);
+      const admDebBri = Math.round(debBri * 0.0015);
+      const debLain = Number(d.debitLain || 0);
+      const admDebLain = Math.round(debLain * 0.01);
+      const totalDeb = debBri + debLain;
+      const totalAdmDeb = admDebBri + admDebLain;
+
+      pushRow('DEBIT CARD', 'BRI', debBri, '', '', '', '', false);
+      pushRow('', 'ADM BRI', '', admDebBri, '', '', 'mb-sub', true);
+      pushRow('', 'BANK LAIN', debLain, '', '', '', '', false);
+      pushRow('', 'ADM BANK LAIN', '', admDebLain, '', '', 'mb-sub', true);
+      saldo += totalDeb;
+      pushRow('', 'TOTAL BANK', totalDeb, '', '', '', 'mb-total', false);
+      saldo -= totalAdmDeb;
+      pushRow('', 'TOTAL ADM BANK', '', totalAdmDeb, saldo, '', 'mb-total', true);
+
+      const kkBri = Number(d.kkBri || 0);
+      const admKkBri = Math.round(kkBri * 0.015);
+      const kkLain = Number(d.kkLain || 0);
+      const admKkLain = Math.round(kkLain * 0.018);
+      const totalKk = kkBri + kkLain;
+      const totalAdmKk = admKkBri + admKkLain;
+
+      pushRow('CREDIT CARD', 'BRI', kkBri, '', '', '', '', false);
+      pushRow('', 'ADM BRI', '', admKkBri, '', '', 'mb-sub', true);
+      pushRow('', 'BANK LAIN', kkLain, '', '', '', '', false);
+      pushRow('', 'ADM BANK LAIN', '', admKkLain, '', '', 'mb-sub', true);
+      saldo += totalKk;
+      pushRow('', 'TOTAL BANK', totalKk, '', '', '', 'mb-total', false);
+      saldo -= totalAdmKk;
+      pushRow('', 'TOTAL ADM BANK', '', totalAdmKk, saldo, '', 'mb-total', true);
+
+      (d.transferIn || []).forEach(r => {
+        saldo += Number(r.nominal || 0);
+        pushRow('TRANSFER', 'TRANSFER MASUK', r.nominal, '', saldo, r.keterangan || '', '', false);
+      });
+      (d.transferOut || []).forEach(r => {
+        saldo -= Number(r.nominal || 0);
+        pushRow('TRANSFER', 'TRANSFER KELUAR', '', r.nominal, saldo, r.keterangan || '', '', true);
+      });
+
+      if (Number(d.bungaBank || 0) !== 0) {
+        saldo += Number(d.bungaBank || 0);
+        pushRow('BANK', 'BUNGA BANK', d.bungaBank, '', saldo, '', '', false);
+      }
+      if (Number(d.admBank || 0) !== 0) {
+        saldo -= Number(d.admBank || 0);
+        pushRow('BANK', 'ADM BANK', '', d.admBank, saldo, '', '', true);
+      }
+      if (Number(d.penyesuaian || 0) !== 0) {
+        saldo -= Number(d.penyesuaian || 0);
+        pushRow('BANK', 'PENYESUAIAN', '', d.penyesuaian, saldo, '', '', true);
+      }
+
+      pushRow('', 'SALDO AKHIR', '', '', saldo, '', 'mb-saldo', false);
+      return out;
     }
 
-    function exportLbExcel() {
-      const rows = Object.values(lbSubmissionsByDate).sort((a, b) => a.date.localeCompare(b.date));
-      if (!rows.length) return alert('Belum ada data Laba Bersih.');
-      const sum = (k) => rows.reduce((s, r) => s + (Number(r[k]) || 0), 0);
-      const data = [
-        ...rows.map(r => ({
-          TANGGAL: fmtDateDMY(r.date),
-          CASHLESS: r.cashless,
-          'TRANSFER KE BRI': r.transferBri,
-          CASH: r.cash,
-          'PENGELUARAN VIA KAS': r.pengeluaranKas,
-          'TOTAL LABA BERSIH': r.total
-        })),
-        {
-          TANGGAL: 'TOTAL',
-          CASHLESS: sum('cashless'),
-          'TRANSFER KE BRI': sum('transferBri'),
-          CASH: sum('cash'),
-          'PENGELUARAN VIA KAS': sum('pengeluaranKas'),
-          'TOTAL LABA BERSIH': sum('total')
-        }
+    function renderMbReport() {
+      const scope = document.getElementById('mbViewScope').value;
+      const st = document.getElementById('mbFilterStartDate').value;
+      const en = document.getElementById('mbFilterEndDate').value;
+      const sp = document.getElementById('mbSpecificDate').value;
+
+      let days = Object.values(mbSubmissionsByDate).sort((a, b) => a.date.localeCompare(b.date));
+      if (scope === 'range') days = days.filter(r => (!st || r.date >= st) && (!en || r.date <= en));
+      else if (scope === 'by_date') days = sp ? days.filter(r => r.date === sp) : [];
+
+      const cardsEl = document.getElementById('mbSummaryCards');
+      const tbody = document.getElementById('mbVerticalBody');
+
+      if (!days.length) {
+        cardsEl.innerHTML = '';
+        tbody.innerHTML = '';
+        visibleMbVerticalRows = [];
+        document.getElementById('mbSummaryInfo').textContent = 'Belum ada data sesuai periode.';
+        return;
+      }
+
+      const sum = (fn) => days.reduce((s, r) => s + fn(r), 0);
+      const saldoAwalPeriode = days[0].saldoAwal || 0;
+      const qrisBawah = sum(r => r.qrisBawah || 0);
+      const qrisAtas = sum(r => r.qrisAtas || 0);
+      const admQris = sum(r => Math.round((r.qrisAtas || 0) * 0.007));
+      const debitTotal = sum(r => (r.debitBri || 0) + (r.debitLain || 0));
+      const kkTotal = sum(r => (r.kkBri || 0) + (r.kkLain || 0));
+      const tfIn = sum(r => r.totalTfIn || 0);
+      const tfOut = sum(r => r.totalTfOut || 0);
+      const saldoAkhirPeriode = days[days.length - 1].saldoAkhir || 0;
+
+      cardsEl.innerHTML = `
+        <div class="sum-card"><div class="k">Saldo Awal Periode</div><div class="v">${fmtComma(saldoAwalPeriode)}</div></div>
+        <div class="sum-card"><div class="k">QRIS &lt; 100,000</div><div class="v">${fmtComma(qrisBawah)}</div></div>
+        <div class="sum-card"><div class="k">QRIS &gt; 100,000</div><div class="v">${fmtComma(qrisAtas)}</div></div>
+        <div class="sum-card"><div class="k">Adm QRIS (0,7%)</div><div class="v">${fmtComma(admQris)}</div></div>
+        <div class="sum-card"><div class="k">Debit Card</div><div class="v">${fmtComma(debitTotal)}</div></div>
+        <div class="sum-card"><div class="k">Credit Card</div><div class="v">${fmtComma(kkTotal)}</div></div>
+        <div class="sum-card"><div class="k">TF Masuk / Keluar</div><div class="v">${fmtComma(tfIn - tfOut)}</div></div>
+        <div class="sum-card accent"><div class="k">Saldo Akhir Periode</div><div class="v">${fmtComma(saldoAkhirPeriode)}</div></div>
+      `;
+
+      visibleMbVerticalRows = [];
+      days.forEach(d => visibleMbVerticalRows.push(...buildVerticalRowsForDay(d)));
+
+      tbody.innerHTML = visibleMbVerticalRows.map(r => `
+        <tr class="${r.cls}">
+          <td>${r.TANGGAL}</td>
+          <td>${r['JENIS PEMBAYARAN']}</td>
+          <td class="${r.alignClass}">${r['SUMBER DANA']}</td>
+          <td class="num">${fmtNumOrBlank(r.DEBET)}</td>
+          <td class="num">${fmtNumOrBlank(r.KREDIT)}</td>
+          <td class="num">${fmtNumOrBlank(r.SALDO)}</td>
+          <td>${r.NOTES}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('mbSummaryInfo').textContent = `${days.length} hari (${fmtDateDMY(days[0].date)} s/d ${fmtDateDMY(days[days.length - 1].date)}) • Saldo Akhir: ${fmtComma(saldoAkhirPeriode)}`;
+    }
+
+    async function saveMbToSheet() {
+      const statusEl = document.getElementById('mbSaveSheetStatus');
+      const btn = document.getElementById('btnSaveMbSheet');
+      const baseUrl = (localStorage.getItem('bsw_gs_webapp_url') || '').trim().replace(/\s+/g, '');
+      if (!visibleMbVerticalRows.length) return alert('Belum ada data mutasi bank untuk disimpan.');
+      if (!baseUrl) {
+        statusEl.innerHTML = '<span class="badge-err">URL Web App belum diatur. Klik ⚙ URL Web App di tab Input.</span>';
+        return;
+      }
+      const cleanBase = baseUrl.replace(/([?&])action=[^&]*/g, '').replace(/\?$/, '');
+      const payload = {
+        action: 'saveMutasiBank',
+        rows: visibleMbVerticalRows.map(r => ({
+          tanggal: r.TANGGAL,
+          jenisPembayaran: r['JENIS PEMBAYARAN'],
+          sumberDana: r['SUMBER DANA'],
+          debet: r.DEBET === '' ? '' : Number(r.DEBET),
+          kredit: r.KREDIT === '' ? '' : Number(r.KREDIT),
+          saldo: r.SALDO === '' ? '' : Number(r.SALDO),
+          notes: r.NOTES
+        }))
+      };
+      btn.disabled = true;
+      statusEl.textContent = 'Menyimpan laporan mutasi bank ke Google Sheet...';
+      try {
+        const res = await fetch(cleanBase, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        statusEl.innerHTML = `<span class="badge-ok">✓ Berhasil mengirim ${payload.rows.length} baris ke Sheet</span>`;
+      } catch (err) {
+        statusEl.innerHTML = `<span class="badge-err">Gagal simpan ke Sheet: ${err.message}</span>`;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function copyMbTable() {
+      if (!visibleMbVerticalRows.length) return alert('Belum ada data.');
+      const lines = [
+        MB_HEADERS.join('\t'),
+        ...visibleMbVerticalRows.map(r => MB_HEADERS.map(h => r[h] ?? '').join('\t'))
       ];
-      const ws = XLSX.utils.json_to_sheet(data, { header: LB_HEADERS });
+      navigator.clipboard.writeText(lines.join('\n')).then(() => alert('Berhasil di-copy!'));
+    }
+    function exportMbExcel() {
+      if (!visibleMbVerticalRows.length) return alert('Belum ada data.');
+      const ws = XLSX.utils.json_to_sheet(
+        visibleMbVerticalRows.map(r => ({
+          TANGGAL: r.TANGGAL,
+          'JENIS PEMBAYARAN': r['JENIS PEMBAYARAN'],
+          'SUMBER DANA': r['SUMBER DANA'],
+          DEBET: r.DEBET,
+          KREDIT: r.KREDIT,
+          SALDO: r.SALDO,
+          NOTES: r.NOTES
+        })),
+        { header: MB_HEADERS }
+      );
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'LABA BERSIH');
-      XLSX.writeFile(wb, 'Laba-Bersih-Versi-Kasir-BSW.xlsx');
+      XLSX.utils.book_append_sheet(wb, ws, 'MUTASI BANK');
+      XLSX.writeFile(wb, 'Laba-Bersih-Mutasi-Bank-BSW.xlsx');
     }
 
-    // --- TAB 2 & 3 ---
-    function populateReportDateDropdown(preferredDate) {
-      const sel = document.getElementById('reportSpecificDate');
-      const dates = Object.keys(submissionsByDate).sort();
-      if (!dates.length) { sel.innerHTML = '<option value="">Belum ada tanggal tersubmit</option>'; return; }
-      sel.innerHTML = dates.map(d => `<option value="${d}">${fmtDateDMY(d)}</option>`).join('');
-      if (preferredDate && dates.includes(preferredDate)) sel.value = preferredDate;
-      else if (!dates.includes(sel.value)) sel.value = dates[dates.length - 1];
-    }
-
-    function onReportScopeChange() {
-      const scope = document.getElementById('reportViewScope').value;
-      document.getElementById('reportSpecificDateWrap').classList.toggle('hidden', scope !== 'by_date');
-      rebuildTablesFromHistory();
-    }
-
-    function toggleFilterMode() {
-      const mode = document.getElementById('filterMode').value;
-      document.getElementById('rangeStartWrap').classList.toggle('hidden', mode !== 'range');
-      document.getElementById('rangeEndWrap').classList.toggle('hidden', mode !== 'range');
-    }
-
+    // --- TAB 2 & 3 (LABA KOTOR & SALES PBS/CBS) ---
+    function populateReportDateDropdown(p) { const sel = document.getElementById('reportSpecificDate'), d = Object.keys(submissionsByDate).sort(); sel.innerHTML = d.length ? d.map(x => `<option value="${x}">${fmtDateDMY(x)}</option>`).join('') : '<option value="">Belum ada tanggal</option>'; if (p && d.includes(p)) sel.value = p; else if (d.length && !d.includes(sel.value)) sel.value = d[d.length - 1]; }
+    function onReportScopeChange() { document.getElementById('reportSpecificDateWrap').classList.toggle('hidden', document.getElementById('reportViewScope').value !== 'by_date'); rebuildTablesFromHistory(); }
+    function toggleFilterMode() { const r = document.getElementById('filterMode').value !== 'range'; document.getElementById('rangeStartWrap').classList.toggle('hidden', r); document.getElementById('rangeEndWrap').classList.toggle('hidden', r); }
     function resetReportFilters() {
       document.getElementById('reportViewScope').value = 'all_submitted';
       document.getElementById('filterMode').value = 'all';
       document.getElementById('filterStartDate').value = '';
       document.getElementById('filterEndDate').value = '';
-      onReportScopeChange();
-      toggleFilterMode();
-      rebuildTablesFromHistory();
+      document.getElementById('filterMixGj').value = 'all';
+      onReportScopeChange(); toggleFilterMode(); rebuildTablesFromHistory();
     }
-
     function rebuildTablesFromHistory() {
       const scope = document.getElementById('reportViewScope').value;
-      const specificDate = document.getElementById('reportSpecificDate').value;
-      const filterMode = document.getElementById('filterMode').value;
-      const start = document.getElementById('filterStartDate').value;
-      const end = document.getElementById('filterEndDate').value;
+      const sp = document.getElementById('reportSpecificDate').value;
+      const fm = document.getElementById('filterMode').value;
+      const st = document.getElementById('filterStartDate').value;
+      const en = document.getElementById('filterEndDate').value;
+      const mixFilter = document.getElementById('filterMixGj').value;
 
       let subs = Object.values(submissionsByDate).sort((a, b) => a.trxDate.localeCompare(b.trxDate));
-      if (scope === 'by_date') subs = specificDate ? subs.filter(s => s.trxDate === specificDate) : [];
-      if (filterMode === 'range') subs = subs.filter(s => (!start || s.trxDate >= start) && (!end || s.trxDate <= end));
+      if (scope === 'by_date') subs = sp ? subs.filter(s => s.trxDate === sp) : [];
+      if (fm === 'range') subs = subs.filter(s => (!st || s.trxDate >= st) && (!en || s.trxDate <= en));
 
-      let items = [];
-      let pbsItems = [];
+      let items = [], pbsItems = [];
       subs.forEach(sub => {
         if (sub.saldoAmount) items.push({ isoDate: sub.saldoDate || sub.trxDate, order: 0, nama: 'SALDO BULAN SEBELUM', debet: sub.saldoAmount, kredit: '', keterangan: '', noPo: '' });
         (sub.cashEntries || []).forEach(c => items.push({ isoDate: c.date || sub.trxDate, order: 1, nama: 'CASH LABA KOTOR BSW', debet: c.amount, kredit: '', keterangan: '', noPo: '' }));
@@ -1019,92 +1632,35 @@
         (sub.rawPbsCbsRows || []).forEach(p => pbsItems.push({ isoDate: sub.purchaseOverrideDate || p.origDate || sub.trxDate, TANGGAL: fmtDateDMY(sub.purchaseOverrideDate || p.origDate || sub.trxDate), 'NAMA ITEM': 'SALES PBS/CBS', NOMINAL: Math.round(p.amount), KETERANGAN: p.notes, 'NO PO': p.po }));
       });
 
+      if (mixFilter === 'only') {
+        items = items.filter(it => /mix\s*gj/i.test(String(it.keterangan || '')));
+      } else if (mixFilter === 'exclude') {
+        items = items.filter(it => !/mix\s*gj/i.test(String(it.keterangan || '')));
+      }
+
       items.sort((a, b) => a.isoDate.localeCompare(b.isoDate) || a.order - b.order);
       let saldo = 0;
-      visibleReportRows = items.map(it => {
-        saldo += (Number(it.debet) || 0) - (Number(it.kredit) || 0);
-        return { TANGGAL: fmtDateDMY(it.isoDate), 'NAMA ITEM': it.nama, DEBET: it.debet === '' ? '' : Math.round(it.debet), KREDIT: it.kredit === '' ? '' : Math.round(it.kredit), KETERANGAN: it.keterangan, 'NO PO': it.noPo, 'SALDO AKHIR': Math.round(saldo) };
-      });
-      pbsItems.sort((a, b) => a.isoDate.localeCompare(b.isoDate));
-      visiblePbsRows = pbsItems;
-      renderReportTable();
-      renderPbsTable();
+      visibleReportRows = items.map(it => { saldo += (Number(it.debet) || 0) - (Number(it.kredit) || 0); return { TANGGAL: fmtDateDMY(it.isoDate), 'NAMA ITEM': it.nama, DEBET: it.debet === '' ? '' : Math.round(it.debet), KREDIT: it.kredit === '' ? '' : Math.round(it.kredit), KETERANGAN: it.keterangan, 'NO PO': it.noPo, 'SALDO AKHIR': Math.round(saldo) }; });
+      pbsItems.sort((a, b) => a.isoDate.localeCompare(b.isoDate)); visiblePbsRows = pbsItems; renderReportTable(); renderPbsTable();
     }
-
     function renderReportTable() {
-      const tbody = document.getElementById('reportBody');
-      const tfoot = document.getElementById('reportFoot');
-      tbody.innerHTML = visibleReportRows.map(r => {
-        const cls = r['NAMA ITEM'] === 'SALDO BULAN SEBELUM' ? 'row-saldo'
-                  : r['NAMA ITEM'] === 'CASH LABA KOTOR BSW' ? 'row-cash'
-                  : r['NAMA ITEM'] === 'DEBIT RETUR' ? 'row-retur' : '';
-        return `<tr class="${cls}">
-          <td style="text-align:center;">${r.TANGGAL}</td>
-          <td>${r['NAMA ITEM']}</td>
-          <td class="num">${fmtComma(r.DEBET)}</td>
-          <td class="num">${fmtComma(r.KREDIT)}</td>
-          <td>${r.KETERANGAN}</td>
-          <td>${r['NO PO']}</td>
-          <td class="num">${fmtComma(r['SALDO AKHIR'])}</td>
-        </tr>`;
-      }).join('');
-      const totalDebet = visibleReportRows.reduce((s, r) => s + (Number(r.DEBET) || 0), 0);
-      const totalKredit = visibleReportRows.reduce((s, r) => s + (Number(r.KREDIT) || 0), 0);
-      const lastSaldo = visibleReportRows.length ? visibleReportRows[visibleReportRows.length - 1]['SALDO AKHIR'] : 0;
-      tfoot.innerHTML = visibleReportRows.length ? `<tr><td colspan="2" style="text-align:right;">TOTAL</td><td class="num">${fmtComma(totalDebet)}</td><td class="num">${fmtComma(totalKredit)}</td><td colspan="2"></td><td class="num">${fmtComma(lastSaldo)}</td></tr>` : '';
-      document.getElementById('summaryInfo').textContent = `${visibleReportRows.length} baris ditampilkan • Saldo Akhir: ${fmtComma(lastSaldo)}`;
+      const tbody = document.getElementById('reportBody'), tfoot = document.getElementById('reportFoot');
+      tbody.innerHTML = visibleReportRows.map(r => { const cls = r['NAMA ITEM'] === 'SALDO BULAN SEBELUM' ? 'row-saldo' : r['NAMA ITEM'] === 'CASH LABA KOTOR BSW' ? 'row-cash' : r['NAMA ITEM'] === 'DEBIT RETUR' ? 'row-retur' : ''; return `<tr class="${cls}"><td style="text-align:center;">${r.TANGGAL}</td><td>${r['NAMA ITEM']}</td><td class="num">${fmtComma(r.DEBET)}</td><td class="num">${fmtComma(r.KREDIT)}</td><td>${r.KETERANGAN}</td><td>${r['NO PO']}</td><td class="num">${fmtComma(r['SALDO AKHIR'])}</td></tr>`; }).join('');
+      const td = visibleReportRows.reduce((s, r) => s + (Number(r.DEBET) || 0), 0), tk = visibleReportRows.reduce((s, r) => s + (Number(r.KREDIT) || 0), 0), ls = visibleReportRows.length ? visibleReportRows[visibleReportRows.length - 1]['SALDO AKHIR'] : 0;
+      tfoot.innerHTML = visibleReportRows.length ? `<tr><td colspan="2" style="text-align:right;">TOTAL</td><td class="num">${fmtComma(td)}</td><td class="num">${fmtComma(tk)}</td><td colspan="2"></td><td class="num">${fmtComma(ls)}</td></tr>` : '';
+      document.getElementById('summaryInfo').textContent = `${visibleReportRows.length} baris ditampilkan • Saldo Akhir: ${fmtComma(ls)}`;
     }
-
     function renderPbsTable() {
-      const tbody = document.getElementById('pbsBody');
-      const tfoot = document.getElementById('pbsFoot');
-      tbody.innerHTML = visiblePbsRows.map(r => `<tr>
-        <td style="text-align:center;">${r.TANGGAL}</td>
-        <td>${r['NAMA ITEM']}</td>
-        <td class="num">${fmtComma(r.NOMINAL)}</td>
-        <td>${r.KETERANGAN}</td>
-        <td>${r['NO PO']}</td>
-      </tr>`).join('');
+      const tbody = document.getElementById('pbsBody'), tfoot = document.getElementById('pbsFoot');
+      tbody.innerHTML = visiblePbsRows.map(r => `<tr><td style="text-align:center;">${r.TANGGAL}</td><td>${r['NAMA ITEM']}</td><td class="num">${fmtComma(r.NOMINAL)}</td><td>${r.KETERANGAN}</td><td>${r['NO PO']}</td></tr>`).join('');
       const total = visiblePbsRows.reduce((s, r) => s + (Number(r.NOMINAL) || 0), 0);
       tfoot.innerHTML = visiblePbsRows.length ? `<tr><td colspan="2" style="text-align:right;">TOTAL</td><td class="num">${fmtComma(total)}</td><td colspan="2"></td></tr>` : '';
       document.getElementById('pbsSummaryInfo').textContent = `${visiblePbsRows.length} baris PBS/CBS • Total Nominal: ${fmtComma(total)}`;
     }
-
-    function exportExcel() {
-      if (!visibleReportRows.length) return alert('Belum ada laporan untuk di-export.');
-      const totalDebet = visibleReportRows.reduce((s, r) => s + (Number(r.DEBET) || 0), 0);
-      const totalKredit = visibleReportRows.reduce((s, r) => s + (Number(r.KREDIT) || 0), 0);
-      const lastSaldo = visibleReportRows[visibleReportRows.length - 1]['SALDO AKHIR'];
-      const ws = XLSX.utils.json_to_sheet([...visibleReportRows, { TANGGAL: '', 'NAMA ITEM': 'TOTAL', DEBET: totalDebet, KREDIT: totalKredit, KETERANGAN: '', 'NO PO': '', 'SALDO AKHIR': lastSaldo }], { header: REPORT_HEADERS });
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'LABA KOTOR');
-      XLSX.writeFile(wb, 'Laporan-Laba-Kotor-BSW.xlsx');
-    }
-
-    function copyTable() {
-      if (!visibleReportRows.length) return alert('Belum ada data.');
-      const totalDebet = visibleReportRows.reduce((s, r) => s + (Number(r.DEBET) || 0), 0);
-      const totalKredit = visibleReportRows.reduce((s, r) => s + (Number(r.KREDIT) || 0), 0);
-      const lastSaldo = visibleReportRows[visibleReportRows.length - 1]['SALDO AKHIR'];
-      const tsv = [REPORT_HEADERS.join('\t'), ...visibleReportRows.map(r => REPORT_HEADERS.map(h => r[h] ?? '').join('\t')), ['', 'TOTAL', totalDebet, totalKredit, '', '', lastSaldo].join('\t')].join('\n');
-      navigator.clipboard.writeText(tsv).then(() => alert('Berhasil di-copy!'));
-    }
-
-    function exportPbsExcel() {
-      if (!visiblePbsRows.length) return alert('Belum ada data PBS/CBS.');
-      const total = visiblePbsRows.reduce((s, r) => s + (Number(r.NOMINAL) || 0), 0);
-      const ws = XLSX.utils.json_to_sheet([...visiblePbsRows, { TANGGAL: '', 'NAMA ITEM': 'TOTAL', NOMINAL: total, KETERANGAN: '', 'NO PO': '' }], { header: PBS_HEADERS });
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'SALES PBS_CBS');
-      XLSX.writeFile(wb, 'Sales-PBS-CBS-BSW.xlsx');
-    }
-
-    function copyPbsTable() {
-      if (!visiblePbsRows.length) return alert('Belum ada data PBS/CBS.');
-      const total = visiblePbsRows.reduce((s, r) => s + (Number(r.NOMINAL) || 0), 0);
-      const tsv = [PBS_HEADERS.join('\t'), ...visiblePbsRows.map(r => PBS_HEADERS.map(h => r[h] ?? '').join('\t')), ['', 'TOTAL', total, '', ''].join('\t')].join('\n');
-      navigator.clipboard.writeText(tsv).then(() => alert('Data PBS/CBS berhasil di-copy!'));
-    }
+    function exportExcel() { if (!visibleReportRows.length) return alert('Belum ada data.'); const td = visibleReportRows.reduce((s, r) => s + (Number(r.DEBET) || 0), 0), tk = visibleReportRows.reduce((s, r) => s + (Number(r.KREDIT) || 0), 0), ls = visibleReportRows[visibleReportRows.length - 1]['SALDO AKHIR']; const ws = XLSX.utils.json_to_sheet([...visibleReportRows, { TANGGAL: '', 'NAMA ITEM': 'TOTAL', DEBET: td, KREDIT: tk, KETERANGAN: '', 'NO PO': '', 'SALDO AKHIR': ls }], { header: REPORT_HEADERS }); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'LABA KOTOR'); XLSX.writeFile(wb, 'Laporan-Laba-Kotor-BSW.xlsx'); }
+    function copyTable() { if (!visibleReportRows.length) return alert('Belum ada data.'); const td = visibleReportRows.reduce((s, r) => s + (Number(r.DEBET) || 0), 0), tk = visibleReportRows.reduce((s, r) => s + (Number(r.KREDIT) || 0), 0), ls = visibleReportRows[visibleReportRows.length - 1]['SALDO AKHIR']; navigator.clipboard.writeText([REPORT_HEADERS.join('\t'), ...visibleReportRows.map(r => REPORT_HEADERS.map(h => r[h] ?? '').join('\t')), ['', 'TOTAL', td, tk, '', '', ls].join('\t')].join('\n')).then(() => alert('Berhasil di-copy!')); }
+    function exportPbsExcel() { if (!visiblePbsRows.length) return alert('Belum ada data.'); const total = visiblePbsRows.reduce((s, r) => s + (Number(r.NOMINAL) || 0), 0); const ws = XLSX.utils.json_to_sheet([...visiblePbsRows, { TANGGAL: '', 'NAMA ITEM': 'TOTAL', NOMINAL: total, KETERANGAN: '', 'NO PO': '' }], { header: PBS_HEADERS }); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'SALES PBS_CBS'); XLSX.writeFile(wb, 'Sales-PBS-CBS-BSW.xlsx'); }
+    function copyPbsTable() { if (!visiblePbsRows.length) return alert('Belum ada data.'); const total = visiblePbsRows.reduce((s, r) => s + (Number(r.NOMINAL) || 0), 0); navigator.clipboard.writeText([PBS_HEADERS.join('\t'), ...visiblePbsRows.map(r => PBS_HEADERS.map(h => r[h] ?? '').join('\t')), ['', 'TOTAL', total, '', ''].join('\t')].join('\n')).then(() => alert('Berhasil di-copy!')); }
   </script>
 </body>
 </html>
