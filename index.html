@@ -706,7 +706,7 @@
   <div id="urlModal" class="modal-backdrop hidden" onclick="onBackdropClick(event, 'urlModal')">
     <div class="modal-card">
       <h3>Pengaturan URL Web App Apps Script</h3>
-      <p class="muted" style="margin-top:0;">Tempel URL deployment berakhiran <b>/exec</b> dari file Laporan Kasir.</p>
+      <p class="muted" style="margin-top:0;">Tempel URL deployment berakhiran <b>/exec</b> dari spreadsheet baru.</p>
       <div style="margin-bottom:14px;">
         <label>URL Web App</label>
         <input type="url" id="modalWebAppUrl" placeholder="https://script.google.com/macros/s/AKfycbzJcMcLTZ9-9rHRu8vSqhGdYbgPg7Za60ONkV8Cg1rzZEoR5v1onGByj4CAT_skhgyrZA/exec" />
@@ -737,7 +737,7 @@
 
   <script>
     const ENTRY_PIN = '248613';
-    const DEFAULT_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbzJcMcLTZ9-9rHRu8vSqhGdYbgPg7Za60ONkV8Cg1rzZEoR5v1onGByj4CAT_skhgyrZA/exec';
+    const DEFAULT_WEBAPP_URL = '';
     const ADMIN_PIN = '2486';
     const STORAGE_KEY_REPORTS = 'bsw_lk_submissions_v1';
     const STORAGE_KEY_LB = 'bsw_lb_submissions_v1';
@@ -780,10 +780,7 @@
       onMbScopeChange();
       renderMbReport();
 
-      if (!localStorage.getItem('bsw_gs_webapp_url') && DEFAULT_WEBAPP_URL) {
-        localStorage.setItem('bsw_gs_webapp_url', DEFAULT_WEBAPP_URL);
-      }
-      const savedUrl = localStorage.getItem('bsw_gs_webapp_url') || DEFAULT_WEBAPP_URL || '';
+      const savedUrl = (localStorage.getItem('bsw_gs_webapp_url') || DEFAULT_WEBAPP_URL || '').trim();
       if (savedUrl) syncCashFromSheet();
       else document.getElementById('syncStatus').innerHTML = '<span class="muted">URL Web App belum diatur. Klik <b>⚙ URL Web App</b> untuk mengisi.</span>';
       renderCashList();
@@ -873,11 +870,7 @@
       if (text.trim().startsWith('<!DOCTYPE') || text.trim().startsWith('<html')) {
         throw new Error('Ditolak Google (cek Deploy -> Who has access: Anyone)');
       }
-      try {
-        return JSON.parse(text);
-      } catch (_) {
-        return { ok: true, raw: text };
-      }
+      return JSON.parse(text);
     }
 
     function fmtComma(num) {
@@ -1150,25 +1143,18 @@
       const lkStatusEl = document.getElementById('lkSaveSheetStatus');
       if (getCleanWebAppUrl()) {
         lkStatusEl.textContent = 'Menyinkronkan otomatis ke Google Sheet...';
-        Promise.all([
-          postToSheet({
-            action: 'saveLabaKotor',
-            date: fmtDateDMY(trxDate),
-            rows: visibleReportRows.map(r => ({
-              tanggal: r.TANGGAL, namaItem: r['NAMA ITEM'], debet: r.DEBET, kredit: r.KREDIT,
-              keterangan: r.KETERANGAN || '', noPo: r['NO PO'] || '', saldoAkhir: r['SALDO AKHIR']
-            }))
-          }),
-          postToSheet({
-            action: 'savePbsCbs',
-            date: fmtDateDMY(trxDate),
-            rows: visiblePbsRows.map(r => ({
-              tanggal: r.TANGGAL, namaItem: r['NAMA ITEM'], nominal: r.NOMINAL,
-              keterangan: r.KETERANGAN || '', noPo: r['NO PO'] || ''
-            }))
+        postToSheet({
+          action: 'saveLabaKotor',
+          date: fmtDateDMY(trxDate),
+          rows: visibleReportRows.map(r => ({
+            tanggal: r.TANGGAL, namaItem: r['NAMA ITEM'], debet: r.DEBET, kredit: r.KREDIT,
+            keterangan: r.KETERANGAN || '', noPo: r['NO PO'] || '', saldoAkhir: r['SALDO AKHIR']
+          }))
+        })
+          .then(res => {
+            if (res && res.ok === false && !res.skipped) throw new Error(res.error || 'Respons gagal');
+            lkStatusEl.innerHTML = `<span class="badge-ok">✓ Tersinkron otomatis ke Sheet (${visibleReportRows.length} baris LK)</span>`;
           })
-        ])
-          .then(() => { lkStatusEl.innerHTML = `<span class="badge-ok">✓ Tersinkron otomatis ke Sheet (${visibleReportRows.length} baris LK, ${visiblePbsRows.length} baris PBS/CBS)</span>`; })
           .catch(err => { lkStatusEl.innerHTML = `<span class="badge-err">Gagal auto-sync: ${err.message}</span>`; });
       }
     }
@@ -1268,7 +1254,10 @@
           action: 'saveLabaBersih',
           row: { tanggal: fmtDateDMY(date), cashless, transferBri, cash, pengeluaranKas, keteranganPengeluaran, total }
         })
-          .then(() => { lbStatusEl.innerHTML = `<span class="badge-ok">✓ Tersinkron otomatis ke Sheet (${fmtDateDMY(date)})</span>`; })
+          .then(res => {
+            if (res && res.ok === false && !res.skipped) throw new Error(res.error || 'Respons gagal');
+            lbStatusEl.innerHTML = `<span class="badge-ok">✓ Tersinkron otomatis ke Sheet (${fmtDateDMY(date)})</span>`;
+          })
           .catch(err => { lbStatusEl.innerHTML = `<span class="badge-err">Gagal auto-sync: ${err.message}</span>`; });
       }
     }
