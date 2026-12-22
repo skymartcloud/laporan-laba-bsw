@@ -344,6 +344,11 @@
           <tfoot id="reportFoot"></tfoot>
         </table>
       </div>
+
+      <div class="actions" style="justify-content:flex-end; margin-top:14px;">
+        <span id="lkSaveSheetStatus" class="muted" style="margin-right:auto;"></span>
+        <button type="button" id="btnSaveLkSheet" class="blue" onclick="saveLkToSheet()">Simpan ke Sheet</button>
+      </div>
     </div>
 
     <!-- TAB: SALES PBS/CBS -->
@@ -490,6 +495,11 @@
           <tbody id="lbBody"></tbody>
           <tfoot id="lbFoot"></tfoot>
         </table>
+      </div>
+
+      <div class="actions" style="justify-content:flex-end; margin-top:14px;">
+        <span id="lbSaveSheetStatus" class="muted" style="margin-right:auto;"></span>
+        <button type="button" id="btnSaveLbSheet" class="blue" onclick="saveLbToSheet()">Simpan ke Sheet</button>
       </div>
     </div>
 
@@ -699,7 +709,7 @@
       <p class="muted" style="margin-top:0;">Tempel URL deployment berakhiran <b>/exec</b> dari file Laporan Kasir.</p>
       <div style="margin-bottom:14px;">
         <label>URL Web App</label>
-        <input type="url" id="modalWebAppUrl" placeholder="https://script.google.com/macros/s/AKfycbyGxrw3btyVnFX-BJbrjv4geMc6uaam-9puIYGda4Z8IN6fXOds7N8KH07lQZxmnz9qsw/exec" />
+        <input type="url" id="modalWebAppUrl" placeholder="https://script.google.com/macros/s/AKfycbyWIKOkpixoCsph6hdBj1re_WqN6hUzD9-ZGxIkBEvjAqDGAQk5ICFKVw4wgcHsEViL/exec" />
       </div>
       <div style="display:flex; justify-content:flex-end; gap:8px;">
         <button type="button" onclick="closeModal('urlModal')">Batal</button>
@@ -839,6 +849,24 @@
       localStorage.setItem('bsw_gs_webapp_url', url); closeModal('urlModal'); syncCashFromSheet();
     }
 
+    function getCleanWebAppUrl() {
+      const baseUrl = (localStorage.getItem('bsw_gs_webapp_url') || '').trim().replace(/\s+/g, '');
+      if (!baseUrl) return '';
+      return baseUrl.replace(/([?&])action=[^&]*/g, '').replace(/\?$/, '');
+    }
+
+    async function postToSheet(payload) {
+      const cleanBase = getCleanWebAppUrl();
+      if (!cleanBase) return { ok: false, skipped: true };
+      const res = await fetch(cleanBase, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    }
+
     function fmtComma(num) {
       if (num === '' || num === null || num === undefined || isNaN(num)) return '';
       return Math.round(Number(num)).toLocaleString('en-US');
@@ -954,10 +982,9 @@
     }
 
     async function syncCashFromSheet() {
-      const baseUrl = (localStorage.getItem('bsw_gs_webapp_url') || '').trim().replace(/\s+/g, '');
+      const cleanBase = getCleanWebAppUrl();
       const statusEl = document.getElementById('syncStatus');
-      if (!baseUrl) { statusEl.innerHTML = '<span class="badge-err">URL Web App belum diisi. Klik ⚙ URL Web App.</span>'; return; }
-      const cleanBase = baseUrl.replace(/([?&])action=[^&]*/g, '').replace(/\?$/, '');
+      if (!cleanBase) { statusEl.innerHTML = '<span class="badge-err">URL Web App belum diisi. Klik ⚙ URL Web App.</span>'; return; }
       const fetchUrl = cleanBase + (cleanBase.includes('?') ? '&' : '?') + 'action=getAllData&_t=' + Date.now();
       statusEl.textContent = 'Menarik data dari Laporan Kasir...';
       try {
@@ -1106,11 +1133,72 @@
       const trxDate = document.getElementById('trxDate').value; if (!trxDate) return alert('Pilih Tanggal Transaksi dulu.');
       submissionsByDate[trxDate] = { trxDate, saldoDate: document.getElementById('saldoDate').value || trxDate, saldoAmount: parseCommaNumber(document.getElementById('saldoAmount').value), purchaseOverrideDate: document.getElementById('purchaseOverrideDate').value || trxDate, cashEntries: cashEntries.slice(), rawPurchaseRows: rawPurchaseRows.slice(), rawReturRows: rawReturRows.slice(), rawPbsCbsRows: rawPbsCbsRows.slice(), skippedUnpaidCount };
       saveSubmissions(); populateReportDateDropdown(trxDate); document.getElementById('reportViewScope').value = 'by_date'; onReportScopeChange(); rebuildTablesFromHistory(); clearFormForNextDay(); switchTab('laporan');
+
+      const lkStatusEl = document.getElementById('lkSaveSheetStatus');
+      if (getCleanWebAppUrl()) {
+        lkStatusEl.textContent = 'Menyinkronkan otomatis ke Google Sheet...';
+        Promise.all([
+          postToSheet({
+            action: 'saveLabaKotor',
+            date: fmtDateDMY(trxDate),
+            rows: visibleReportRows.map(r => ({
+              tanggal: r.TANGGAL, namaItem: r['NAMA ITEM'], debet: r.DEBET, kredit: r.KREDIT,
+              keterangan: r.KETERANGAN || '', noPo: r['NO PO'] || '', saldoAkhir: r['SALDO AKHIR']
+            }))
+          }),
+          postToSheet({
+            action: 'savePbsCbs',
+            date: fmtDateDMY(trxDate),
+            rows: visiblePbsRows.map(r => ({
+              tanggal: r.TANGGAL, namaItem: r['NAMA ITEM'], nominal: r.NOMINAL,
+              keterangan: r.KETERANGAN || '', noPo: r['NO PO'] || ''
+            }))
+          })
+        ])
+          .then(() => { lkStatusEl.innerHTML = `<span class="badge-ok">✓ Tersinkron otomatis ke Sheet (${visibleReportRows.length} baris LK, ${visiblePbsRows.length} baris PBS/CBS)</span>`; })
+          .catch(err => { lkStatusEl.innerHTML = `<span class="badge-err">Gagal auto-sync: ${err.message}</span>`; });
+      }
     }
     function clearFormForNextDay() {
       currentDateMode = 'new'; document.getElementById('dateModeBar').classList.add('hidden');
       ['trxDate','saldoDate','saldoAmount','purchaseOverrideDate','excelFile'].forEach(id => document.getElementById(id).value = '');
       document.getElementById('uploadStatus').innerHTML = ''; cashEntries = []; rawPurchaseRows = []; rawReturRows = []; rawPbsCbsRows = []; skippedUnpaidCount = 0; setDateMode('new'); renderCashList();
+    }
+
+    async function saveLkToSheet() {
+      const statusEl = document.getElementById('lkSaveSheetStatus');
+      const btn = document.getElementById('btnSaveLkSheet');
+      if (!visibleReportRows.length) return alert('Belum ada data laporan laba kotor untuk disimpan.');
+      if (!getCleanWebAppUrl()) {
+        statusEl.innerHTML = '<span class="badge-err">URL Web App belum diatur. Klik ⚙ URL Web App di tab Input.</span>';
+        return;
+      }
+      const scope = document.getElementById('reportViewScope').value;
+      const sp = document.getElementById('reportSpecificDate').value;
+      const payload = {
+        action: 'saveLabaKotor',
+        date: (scope === 'by_date' && sp) ? fmtDateDMY(sp) : '',
+        rows: visibleReportRows.map(r => ({
+          tanggal: r.TANGGAL,
+          namaItem: r['NAMA ITEM'],
+          debet: r.DEBET === '' ? '' : Number(r.DEBET),
+          kredit: r.KREDIT === '' ? '' : Number(r.KREDIT),
+          keterangan: r.KETERANGAN || '',
+          noPo: r['NO PO'] || '',
+          saldoAkhir: r['SALDO AKHIR'] === '' ? '' : Number(r['SALDO AKHIR'])
+        }))
+      };
+      btn.disabled = true;
+      statusEl.textContent = 'Menyimpan laporan laba kotor ke Google Sheet...';
+      try {
+        const res = await postToSheet(payload);
+        if (res && res.ok === false && !res.skipped) throw new Error(res.error || 'Respons gagal');
+        statusEl.innerHTML = `<span class="badge-ok">✓ Berhasil mengirim ${payload.rows.length} baris ke Sheet</span>`;
+      } catch (err) {
+        statusEl.innerHTML = `<span class="badge-err">Gagal simpan ke Sheet: ${err.message}</span>`;
+      } finally {
+        btn.disabled = false;
+      }
     }
 
     // --- LABA BERSIH VERSI KASIR ---
@@ -1156,9 +1244,58 @@
       const date = document.getElementById('lbDate').value; if (!date) return alert('Pilih Tanggal dulu.');
       const cashless = parseCommaNumber(document.getElementById('lbCashless').value), transferBri = parseCommaNumber(document.getElementById('lbTransferBri').value), cash = parseCommaNumber(document.getElementById('lbCash').value), pengeluaranKas = parseCommaNumber(document.getElementById('lbPengeluaranKas').value);
       const keteranganPengeluaran = document.getElementById('lbKeteranganPengeluaran').value.trim();
-      lbSubmissionsByDate[date] = { date, cashless, transferBri, cash, pengeluaranKas, keteranganPengeluaran, total: cashless + transferBri + cash - pengeluaranKas };
+      const total = cashless + transferBri + cash - pengeluaranKas;
+      lbSubmissionsByDate[date] = { date, cashless, transferBri, cash, pengeluaranKas, keteranganPengeluaran, total };
       saveLbSubmissions(); populateLbDateDropdown(date); document.getElementById('lbViewScope').value = 'by_date'; onLbScopeChange(); renderLbHistoryTable(); clearLbForm(); switchTab('laporan-lb');
+
+      const lbStatusEl = document.getElementById('lbSaveSheetStatus');
+      if (getCleanWebAppUrl()) {
+        lbStatusEl.textContent = 'Menyinkronkan otomatis ke Google Sheet...';
+        postToSheet({
+          action: 'saveLabaBersih',
+          row: { tanggal: fmtDateDMY(date), cashless, transferBri, cash, pengeluaranKas, keteranganPengeluaran, total }
+        })
+          .then(() => { lbStatusEl.innerHTML = `<span class="badge-ok">✓ Tersinkron otomatis ke Sheet (${fmtDateDMY(date)})</span>`; })
+          .catch(err => { lbStatusEl.innerHTML = `<span class="badge-err">Gagal auto-sync: ${err.message}</span>`; });
+      }
     }
+
+    async function saveLbToSheet() {
+      const statusEl = document.getElementById('lbSaveSheetStatus');
+      const btn = document.getElementById('btnSaveLbSheet');
+      if (!visibleLbRows.length) return alert('Belum ada data laporan laba bersih untuk disimpan.');
+      if (!getCleanWebAppUrl()) {
+        statusEl.innerHTML = '<span class="badge-err">URL Web App belum diatur. Klik ⚙ URL Web App di tab Input.</span>';
+        return;
+      }
+      btn.disabled = true;
+      statusEl.textContent = 'Menyimpan laporan laba bersih ke Google Sheet...';
+      try {
+        let saved = 0;
+        for (const r of visibleLbRows) {
+          const res = await postToSheet({
+            action: 'saveLabaBersih',
+            row: {
+              tanggal: fmtDateDMY(r.date),
+              cashless: Number(r.cashless || 0),
+              transferBri: Number(r.transferBri || 0),
+              cash: Number(r.cash || 0),
+              pengeluaranKas: Number(r.pengeluaranKas || 0),
+              keteranganPengeluaran: r.keteranganPengeluaran || '',
+              total: Number(r.total || 0)
+            }
+          });
+          if (res && res.ok === false && !res.skipped) throw new Error(res.error || 'Respons gagal');
+          saved++;
+        }
+        statusEl.innerHTML = `<span class="badge-ok">✓ Berhasil mengirim ${saved} tanggal ke Sheet</span>`;
+      } catch (err) {
+        statusEl.innerHTML = `<span class="badge-err">Gagal simpan ke Sheet: ${err.message}</span>`;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
     function clearLbForm() { currentLbMode = 'new'; document.getElementById('lbDateModeBar').classList.add('hidden'); ['lbDate','lbCashless','lbTransferBri','lbCash','lbPengeluaranKas','lbKeteranganPengeluaran'].forEach(id => document.getElementById(id).value = ''); document.getElementById('lbTotalDisplay').textContent = '0'; setLbDateMode('new'); }
     function populateLbDateDropdown(p) { const sel = document.getElementById('lbSpecificDate'), d = Object.keys(lbSubmissionsByDate).sort(); sel.innerHTML = d.length ? d.map(x => `<option value="${x}">${fmtDateDMY(x)}</option>`).join('') : '<option value="">Belum ada tanggal</option>'; if (p && d.includes(p)) sel.value = p; else if (d.length && !d.includes(sel.value)) sel.value = d[d.length - 1]; }
     function onLbScopeChange() {
@@ -1536,13 +1673,11 @@
     async function saveMbToSheet() {
       const statusEl = document.getElementById('mbSaveSheetStatus');
       const btn = document.getElementById('btnSaveMbSheet');
-      const baseUrl = (localStorage.getItem('bsw_gs_webapp_url') || '').trim().replace(/\s+/g, '');
       if (!visibleMbVerticalRows.length) return alert('Belum ada data mutasi bank untuk disimpan.');
-      if (!baseUrl) {
+      if (!getCleanWebAppUrl()) {
         statusEl.innerHTML = '<span class="badge-err">URL Web App belum diatur. Klik ⚙ URL Web App di tab Input.</span>';
         return;
       }
-      const cleanBase = baseUrl.replace(/([?&])action=[^&]*/g, '').replace(/\?$/, '');
       const payload = {
         action: 'saveMutasiBank',
         rows: visibleMbVerticalRows.map(r => ({
@@ -1558,12 +1693,8 @@
       btn.disabled = true;
       statusEl.textContent = 'Menyimpan laporan mutasi bank ke Google Sheet...';
       try {
-        const res = await fetch(cleanBase, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
-        });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const res = await postToSheet(payload);
+        if (res && res.ok === false && !res.skipped) throw new Error(res.error || 'Respons gagal');
         statusEl.innerHTML = `<span class="badge-ok">✓ Berhasil mengirim ${payload.rows.length} baris ke Sheet</span>`;
       } catch (err) {
         statusEl.innerHTML = `<span class="badge-err">Gagal simpan ke Sheet: ${err.message}</span>`;
