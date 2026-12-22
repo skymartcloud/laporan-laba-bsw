@@ -737,6 +737,7 @@
 
   <script>
     const ENTRY_PIN = '248613';
+    const DEFAULT_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyGxrw3btyVnFX-BJbrjv4geMc6uaam-9puIYGda4Z8IN6fXOds7N8KH07lQZxmnz9qsw/exec';
     const ADMIN_PIN = '2486';
     const STORAGE_KEY_REPORTS = 'bsw_lk_submissions_v1';
     const STORAGE_KEY_LB = 'bsw_lb_submissions_v1';
@@ -779,7 +780,10 @@
       onMbScopeChange();
       renderMbReport();
 
-      const savedUrl = localStorage.getItem('bsw_gs_webapp_url') || '';
+      if (!localStorage.getItem('bsw_gs_webapp_url') && DEFAULT_WEBAPP_URL) {
+        localStorage.setItem('bsw_gs_webapp_url', DEFAULT_WEBAPP_URL);
+      }
+      const savedUrl = localStorage.getItem('bsw_gs_webapp_url') || DEFAULT_WEBAPP_URL || '';
       if (savedUrl) syncCashFromSheet();
       else document.getElementById('syncStatus').innerHTML = '<span class="muted">URL Web App belum diatur. Klik <b>⚙ URL Web App</b> untuk mengisi.</span>';
       renderCashList();
@@ -837,7 +841,7 @@
       if (mbActive) { document.getElementById('sub-mb').classList.remove('collapsed'); document.getElementById('group-mb').classList.add('open'); }
     }
 
-    function openUrlModal() { document.getElementById('modalWebAppUrl').value = localStorage.getItem('bsw_gs_webapp_url') || ''; document.getElementById('urlModal').classList.remove('hidden'); document.getElementById('modalWebAppUrl').focus(); }
+    function openUrlModal() { document.getElementById('modalWebAppUrl').value = localStorage.getItem('bsw_gs_webapp_url') || DEFAULT_WEBAPP_URL || ''; document.getElementById('urlModal').classList.remove('hidden'); document.getElementById('modalWebAppUrl').focus(); }
     function closeModal(id) {
       if (pinVerifyTimer) { clearTimeout(pinVerifyTimer); pinVerifyTimer = null; }
       document.getElementById(id).classList.add('hidden');
@@ -850,7 +854,7 @@
     }
 
     function getCleanWebAppUrl() {
-      const baseUrl = (localStorage.getItem('bsw_gs_webapp_url') || '').trim().replace(/\s+/g, '');
+      const baseUrl = (localStorage.getItem('bsw_gs_webapp_url') || DEFAULT_WEBAPP_URL || '').trim().replace(/\s+/g, '');
       if (!baseUrl) return '';
       return baseUrl.replace(/([?&])action=[^&]*/g, '').replace(/\?$/, '');
     }
@@ -860,11 +864,20 @@
       if (!cleanBase) return { ok: false, skipped: true };
       const res = await fetch(cleanBase, {
         method: 'POST',
+        redirect: 'follow',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(payload)
       });
+      const text = await res.text();
       if (!res.ok) throw new Error('HTTP ' + res.status);
-      return res.json();
+      if (text.trim().startsWith('<!DOCTYPE') || text.trim().startsWith('<html')) {
+        throw new Error('Ditolak Google (cek Deploy -> Who has access: Anyone)');
+      }
+      try {
+        return JSON.parse(text);
+      } catch (_) {
+        return { ok: true, raw: text };
+      }
     }
 
     function fmtComma(num) {
