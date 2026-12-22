@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Generator Laporan Laba Kotor BSW</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 24px; background: #f3f4f6; color: #111827; }
+    .container { max-width: 1200px; margin: 0 auto; background: #fff; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,.07); overflow: hidden; }
+    .tabs { display: flex; background: #111827; overflow-x: auto; }
+    .tab-btn { flex: 1; min-width: 160px; padding: 14px 16px; border: none; background: transparent; color: #9ca3af; font-size: 13.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .tab-btn.active { background: #1f2937; color: #fff; border-bottom: 3px solid #10b981; }
+    .content { padding: 24px; }
+    .hidden { display: none; }
+    h2 { margin: 0 0 12px; font-size: 18px; }
+    .section-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+    .section-head h2 { margin: 0; }
+    .section { border: 1px solid #e5e7eb; border-radius: 10px; padding: 16px; margin-bottom: 18px; background: #fafafa; }
+    .top-date-box { border: 1px solid #cbd5e1; border-radius: 12px; padding: 16px; margin-bottom: 18px; background: #f8fafc; }
+    .mode-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+    .mode-btns { display: flex; gap: 8px; }
+    .mode-btn.active { background: #111827; color: #fff; border-color: #111827; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; align-items: end; }
+    .vertical-form { max-width: 520px; display: flex; flex-direction: column; gap: 14px; }
+    .v-field { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px 14px; }
+    .v-field.total-box { background: #ecfdf5; border: 1.5px solid #10b981; }
+    .v-total-val { font-size: 22px; font-weight: 800; color: #065f46; font-variant-numeric: tabular-nums; margin-top: 2px; }
+    label { display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px; }
+    input, select { width: 100%; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; background: #fff; }
+    input:disabled, select:disabled { background: #e5e7eb; color: #4b5563; cursor: not-allowed; }
+    input.readonly-auto { background: #f3f4f6; font-weight: 600; color: #111827; }
+    button { padding: 9px 16px; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; font-weight: 600; cursor: pointer; font-size: 13px; }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    button.sm { padding: 6px 11px; font-size: 12px; border-radius: 7px; }
+    button.primary { background: #10b981; color: #fff; border-color: #10b981; }
+    button.blue { background: #2563eb; color: #fff; border-color: #2563eb; }
+    button.danger { color: #dc2626; border-color: #fca5a5; padding: 5px 10px; font-size: 12px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+    .cash-list { margin-top: 12px; border-top: 1px solid #e5e7eb; padding-top: 10px; max-height: 280px; overflow-y: auto; }
+    .cash-item { display: flex; justify-content: space-between; align-items: center; padding: 7px 10px; background: #fff; border: 1px solid #e5e7eb; border-radius: 6px; margin-bottom: 6px; font-size: 13px; }
+    .table-wrap { overflow-x: auto; border: 1px solid #e5e7eb; border-radius: 8px; margin-top: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 8px 10px; border: 1px solid #e5e7eb; white-space: nowrap; }
+    th { background: #111827; color: #fff; text-align: center; }
+    tfoot td { background: #f3f4f6; font-weight: 700; border-top: 2px solid #111827; }
+    td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    tr.row-saldo { background: #fef9c3; font-weight: 600; }
+    tr.row-cash { background: #ecfdf5; font-weight: 600; }
+    tr.row-retur { background: #eff6ff; font-weight: 600; }
+    .muted { font-size: 13px; color: #6b7280; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 12px; background: #e0f2fe; color: #0369a1; font-weight: 600; }
+    .badge-retur { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 12px; background: #dbeafe; color: #1d4ed8; font-weight: 600; margin-left: 6px; }
+    .badge-purple { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 12px; background: #f3e8ff; color: #7e22ce; font-weight: 600; margin-left: 6px; }
+    .badge-ok { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 12px; background: #dcfce7; color: #15803d; font-weight: 600; }
+    .badge-warn { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 12px; background: #fef3c7; color: #92400e; font-weight: 600; }
+    .badge-err { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 12px; background: #fee2e2; color: #b91c1c; font-weight: 600; }
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; padding: 14px; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 10px; margin-top: 12px; }
+    .filter-bar > div { min-width: 170px; }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(17,24,39,.55); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+    .modal-backdrop.hidden { display: none; }
+    .modal-card { width: 100%; max-width: 440px; background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 12px 32px rgba(0,0,0,.2); }
+    .modal-card h3 { margin: 0 0 6px; font-size: 16px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('input')">1. Input & Upload</button>
+      <button class="tab-btn" onclick="switchTab('laporan')">2. Laporan Laba Kotor</button>
+      <button class="tab-btn" onclick="switchTab('pbscbs')">3. Sales PBS/CBS</button>
+      <button class="tab-btn" onclick="switchTab('lababersih')">4. Laba Bersih Versi Kasir</button>
+    </div>
+
+    <!-- TAB 1: INPUT & UPLOAD -->
+    <div id="tab-input" class="content">
+      <div class="top-date-box">
+        <div id="dateModeBar" class="mode-bar hidden">
+          <div>
+            <span id="dateSavedBadge" class="badge-warn">Tanggal ini sudah tersimpan</span>
+            <span id="lockStatusText" class="muted" style="margin-left:8px;"></span>
+          </div>
+          <div class="mode-btns">
+            <button type="button" id="btnModeReview" class="sm mode-btn active" onclick="setDateMode('review')">Review</button>
+            <button type="button" id="btnModeEdit" class="sm mode-btn" onclick="requestEditPin('lk')">Edit</button>
+          </div>
+        </div>
+        <div class="grid">
+          <div>
+            <label>Tanggal Transaksi (Kalender)</label>
+            <input type="date" id="trxDate" onchange="onTrxDateChange()" />
+          </div>
+          <div style="grid-column: span 2;">
+            <span id="trxDateInfo" class="muted">Pilih tanggal transaksi di kalender; tanggal di bagian bawah akan otomatis mengikuti.</span>
+          </div>
+        </div>
+      </div>
+
+      <fieldset id="formEditableArea" style="border:none; margin:0; padding:0;">
+        <div class="section">
+          <h2>Saldo Bulan Sebelum (Opsional)</h2>
+          <div class="grid">
+            <div>
+              <label>Tanggal Saldo Awal</label>
+              <input type="date" id="saldoDate" />
+            </div>
+            <div>
+              <label>Nominal Saldo Bulan Sebelum</label>
+              <input type="text" inputmode="numeric" id="saldoAmount" class="money-input" placeholder="Contoh: 15,045,512" />
+            </div>
+          </div>
+        </div>
+
+        <!-- CASH LABA KOTOR -->
+        <div class="section">
+          <div class="section-head">
+            <h2>Cash Laba Kotor</h2>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="sm" onclick="openUrlModal()">⚙ URL Web App</button>
+              <button type="button" class="sm blue" onclick="syncCashFromSheet()">↻ Refresh Laba Kotor</button>
+            </div>
+          </div>
+          <p class="muted" style="margin-top:0;">
+            Nominal Total Laba Kotor otomatis ditarik dari tab RINCIAN_OWNER sesuai tanggalnya
+          </p>
+          <div id="syncStatus" class="muted"></div>
+          <div id="cashList" class="cash-list"></div>
+        </div>
+
+        <div class="section">
+          <h2>Upload File Excel Pembelian (.xlsx / .xls / .csv)</h2>
+          <p class="muted" style="margin-top:0;">
+            <b>paid = 1</b>: masuk ke Purchase Item (atau Sales PBS/CBS jika notes mengandung CBS/PBS).
+            <b>paid = 2</b>: kolom <b>Q</b> (total amount) masuk sebagai <b>PURCHASE ITEM</b> (kredit/PBS/CBS), dan kolom <b>R</b> (paid amount) masuk sebagai <b>DEBIT RETUR</b> (debet).
+            Selain itu (mis. <b>0</b>) diabaikan.
+          </p>
+          <div class="grid">
+            <div>
+              <label>Pilih File Excel</label>
+              <input type="file" id="excelFile" accept=".xlsx,.xls,.csv" />
+            </div>
+            <div>
+              <label>Tanggal Purchase Item</label>
+              <input type="date" id="purchaseOverrideDate" />
+            </div>
+          </div>
+          <div id="uploadStatus" class="muted" style="margin-top:10px;"></div>
+        </div>
+
+        <div class="actions">
+          <button type="button" id="btnSubmitReport" class="primary" onclick="generateReport()">Submit & Lihat Laporan →</button>
+          <button type="button" id="btnClearForm" onclick="clearFormForNextDay()">Kosongkan Form</button>
+        </div>
+      </fieldset>
+    </div>
+
+    <!-- TAB 2: LAPORAN LABA KOTOR -->
+    <div id="tab-laporan" class="content hidden">
+      <div class="actions" style="margin-top:0; justify-content: space-between;">
+        <div>
+          <h2 style="margin:0;">LABA KOTOR</h2>
+          <span id="summaryInfo" class="muted">Belum ada data tersubmit.</span>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" onclick="switchTab('input')">← Kembali ke Input</button>
+          <button type="button" onclick="copyTable()">Copy ke Google Sheets</button>
+          <button type="button" class="primary" onclick="exportExcel()">Download Excel (.xlsx)</button>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <div>
+          <label>Mode Tampilan Laporan</label>
+          <select id="reportViewScope" onchange="onReportScopeChange()">
+            <option value="all_submitted">Keseluruhan Tanggal Tersubmit</option>
+            <option value="by_date">Per Tanggal Tertentu</option>
+          </select>
+        </div>
+        <div id="reportSpecificDateWrap" class="hidden">
+          <label>Pilih Tanggal Laporan</label>
+          <select id="reportSpecificDate" onchange="rebuildTablesFromHistory()"></select>
+        </div>
+        <div>
+          <label>Filter Tambahan</label>
+          <select id="filterMode" onchange="toggleFilterMode('lk'); rebuildTablesFromHistory();">
+            <option value="all">Semua Baris</option>
+            <option value="range">Rentang Tanggal</option>
+          </select>
+        </div>
+        <div id="rangeStartWrap" class="hidden">
+          <label>Dari Tanggal</label>
+          <input type="date" id="filterStartDate" onchange="rebuildTablesFromHistory()" />
+        </div>
+        <div id="rangeEndWrap" class="hidden">
+          <label>Sampai Tanggal</label>
+          <input type="date" id="filterEndDate" onchange="rebuildTablesFromHistory()" />
+        </div>
+        <div>
+          <button type="button" onclick="resetReportFilters()">Reset Filter</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table id="reportTable">
+          <thead>
+            <tr>
+              <th>TANGGAL</th>
+              <th>NAMA ITEM</th>
+              <th>DEBET</th>
+              <th>KREDIT</th>
+              <th>KETERANGAN</th>
+              <th>NO PO</th>
+              <th>SALDO AKHIR</th>
+            </tr>
+          </thead>
+          <tbody id="reportBody"></tbody>
+          <tfoot id="reportFoot"></tfoot>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 3: SALES PBS/CBS -->
+    <div id="tab-pbscbs" class="content hidden">
+      <div class="actions" style="margin-top:0; justify-content: space-between;">
+        <div>
+          <h2 style="margin:0;">SALES PBS / CBS</h2>
+          <span id="pbsSummaryInfo" class="muted">Belum ada data PBS/CBS tersubmit.</span>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" onclick="switchTab('input')">← Kembali ke Input</button>
+          <button type="button" onclick="copyPbsTable()">Copy ke Google Sheets</button>
+          <button type="button" class="primary" onclick="exportPbsExcel()">Download Excel (.xlsx)</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table id="pbsTable">
+          <thead>
+            <tr>
+              <th>TANGGAL</th>
+              <th>NAMA ITEM</th>
+              <th>NOMINAL</th>
+              <th>KETERANGAN</th>
+              <th>NO PO</th>
+            </tr>
+          </thead>
+          <tbody id="pbsBody"></tbody>
+          <tfoot id="pbsFoot"></tfoot>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 4: LABA BERSIH VERSI KASIR -->
+    <div id="tab-lababersih" class="content hidden">
+      <div class="top-date-box">
+        <div id="lbDateModeBar" class="mode-bar hidden">
+          <div>
+            <span class="badge-warn">Tanggal ini sudah tersimpan</span>
+            <span id="lbLockStatusText" class="muted" style="margin-left:8px;"></span>
+          </div>
+          <div class="mode-btns">
+            <button type="button" id="btnLbReview" class="sm mode-btn active" onclick="setLbDateMode('review')">Review</button>
+            <button type="button" id="btnLbEdit" class="sm mode-btn" onclick="requestEditPin('lb')">Edit</button>
+          </div>
+        </div>
+        <div class="grid">
+          <div>
+            <label>Tanggal Pengisian Laba Bersih</label>
+            <input type="date" id="lbDate" onchange="onLbDateChange()" />
+          </div>
+          <div style="grid-column: span 2; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <span id="lbDateInfo" class="muted">Pilih tanggal pengisian untuk menarik Cashless, Transfer ke BRI, dan Cash dari RINCIAN_OWNER.</span>
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="sm" onclick="openUrlModal()">⚙ URL Web App</button>
+              <button type="button" class="sm blue" onclick="syncCashFromSheet()">↻ Refresh Data Kasir</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <fieldset id="lbEditableArea" style="border:none; margin:0; padding:0;">
+        <div class="section">
+          <h2 style="margin-bottom:14px;">Rincian Laba Bersih Versi Kasir</h2>
+          <div class="vertical-form">
+            <div class="v-field">
+              <label>Cashless (Otomatis dari RINCIAN_OWNER)</label>
+              <input type="text" id="lbCashless" class="readonly-auto" readonly placeholder="0" />
+            </div>
+            <div class="v-field">
+              <label>Transfer ke BRI (Otomatis dari RINCIAN_OWNER)</label>
+              <input type="text" id="lbTransferBri" class="readonly-auto" readonly placeholder="0" />
+            </div>
+            <div class="v-field">
+              <label>Cash (Otomatis dari RINCIAN_OWNER)</label>
+              <input type="text" id="lbCash" class="readonly-auto" readonly placeholder="0" />
+            </div>
+            <div class="v-field">
+              <label>Pengeluaran via Kas (Isi Manual — isi 0 jika tidak ada)</label>
+              <input type="text" inputmode="numeric" id="lbPengeluaranKas" class="money-input" placeholder="0" oninput="updateLbTotalDisplay()" />
+            </div>
+            <div class="v-field total-box">
+              <label style="color:#065f46;">TOTAL LABA BERSIH VERSI KASIR</label>
+              <div id="lbTotalDisplay" class="v-total-val">0</div>
+              <div class="muted" style="font-size:12px; margin-top:2px;">(Cashless + Transfer ke BRI + Cash − Pengeluaran via Kas)</div>
+            </div>
+          </div>
+
+          <div class="actions" style="margin-top:16px;">
+            <button type="button" id="btnSubmitLb" class="primary" onclick="submitLabaBersih()">Submit Laporan Laba Bersih</button>
+            <button type="button" id="btnClearLb" onclick="clearLbForm()">Kosongkan Form</button>
+          </div>
+        </div>
+      </fieldset>
+
+      <div class="section">
+        <div class="section-head">
+          <h2>Riwayat Laporan Laba Bersih Tersubmit</h2>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="sm" onclick="copyLbTable()">Copy ke Google Sheets</button>
+            <button type="button" class="sm primary" onclick="exportLbExcel()">Download Excel (.xlsx)</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="lbTable">
+            <thead>
+              <tr>
+                <th>TANGGAL</th>
+                <th>CASHLESS</th>
+                <th>TRANSFER KE BRI</th>
+                <th>CASH</th>
+                <th>PENGELUARAN VIA KAS</th>
+                <th>TOTAL LABA BERSIH</th>
+              </tr>
+            </thead>
+            <tbody id="lbBody"></tbody>
+            <tfoot id="lbFoot"></tfoot>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL URL WEB APP -->
+  <div id="urlModal" class="modal-backdrop hidden" onclick="onBackdropClick(event, 'urlModal')">
+    <div class="modal-card">
+      <h3>Pengaturan URL Web App Apps Script</h3>
+      <p class="muted" style="margin-top:0;">Tempel URL deployment berakhiran <b>/exec</b> dari file Laporan Kasir.</p>
+      <div style="margin-bottom:14px;">
+        <label>URL Web App</label>
+        <input type="url" id="modalWebAppUrl" placeholder="https://script.google.com/macros/s/.../exec" />
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" onclick="closeModal('urlModal')">Batal</button>
+        <button type="button" class="blue" onclick="saveUrlAndSync()">Simpan & Sinkron</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PIN ADMIN 2486 -->
+  <div id="pinModal" class="modal-backdrop hidden" onclick="onBackdropClick(event, 'pinModal')">
+    <div class="modal-card">
+      <h3>PIN Administrator</h3>
+      <p class="muted" style="margin-top:0;">Masukkan PIN administrator untuk membuka mode <b>Edit</b>.</p>
+      <div style="margin-bottom:12px;">
+        <label>PIN</label>
+        <input type="password" inputmode="numeric" maxlength="6" id="adminPinInput" placeholder="Masukkan PIN" onkeydown="if(event.key==='Enter')verifyAdminPin()" />
+      </div>
+      <div id="pinError" class="badge-err hidden" style="margin-bottom:12px;">PIN salah. Coba lagi.</div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" onclick="closeModal('pinModal')">Batal</button>
+        <button type="button" class="blue" onclick="verifyAdminPin()">Konfirmasi</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ADMIN_PIN = '2486';
+    const STORAGE_KEY_REPORTS = 'bsw_lk_submissions_v1';
+    const STORAGE_KEY_LB = 'bsw_lb_submissions_v1';
+    const REPORT_HEADERS = ['TANGGAL', 'NAMA ITEM', 'DEBET', 'KREDIT', 'KETERANGAN', 'NO PO', 'SALDO AKHIR'];
+    const PBS_HEADERS = ['TANGGAL', 'NAMA ITEM', 'NOMINAL', 'KETERANGAN', 'NO PO'];
+    const LB_HEADERS = ['TANGGAL', 'CASHLESS', 'TRANSFER KE BRI', 'CASH', 'PENGELUARAN VIA KAS', 'TOTAL LABA BERSIH'];
+
+    let sheetOwnerRows = [];      // { date, amount, cashless, transferBri, cash }
+    let cashEntries = [];         // { date, amount }
+    let rawPurchaseRows = [];
+    let rawReturRows = [];
+    let rawPbsCbsRows = [];
+    let skippedUnpaidCount = 0;
+    let submissionsByDate = {};
+    let lbSubmissionsByDate = {};
+
+    let visibleReportRows = [];
+    let visiblePbsRows = [];
+    let currentDateMode = 'new';  // 'new' | 'review' | 'edit'
+    let currentLbMode = 'new';    // 'new' | 'review' | 'edit'
+    let pendingPinTarget = 'lk';  // 'lk' | 'lb'
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadSubmissions();
+      populateReportDateDropdown();
+      rebuildTablesFromHistory();
+      renderLbHistoryTable();
+
+      const savedUrl = localStorage.getItem('bsw_gs_webapp_url') || '';
+      if (savedUrl) {
+        syncCashFromSheet();
+      } else {
+        document.getElementById('syncStatus').innerHTML =
+          '<span class="muted">URL Web App belum diatur. Klik <b>⚙ URL Web App</b> untuk mengisi.</span>';
+      }
+      renderCashList();
+    });
+
+    function loadSubmissions() {
+      try {
+        submissionsByDate = JSON.parse(localStorage.getItem(STORAGE_KEY_REPORTS) || '{}');
+      } catch (_) { submissionsByDate = {}; }
+      try {
+        lbSubmissionsByDate = JSON.parse(localStorage.getItem(STORAGE_KEY_LB) || '{}');
+      } catch (_) { lbSubmissionsByDate = {}; }
+    }
+
+    function saveSubmissions() {
+      localStorage.setItem(STORAGE_KEY_REPORTS, JSON.stringify(submissionsByDate));
+    }
+
+    function saveLbSubmissions() {
+      localStorage.setItem(STORAGE_KEY_LB, JSON.stringify(lbSubmissionsByDate));
+    }
+
+    function switchTab(tab) {
+      document.getElementById('tab-input').classList.toggle('hidden', tab !== 'input');
+      document.getElementById('tab-laporan').classList.toggle('hidden', tab !== 'laporan');
+      document.getElementById('tab-pbscbs').classList.toggle('hidden', tab !== 'pbscbs');
+      document.getElementById('tab-lababersih').classList.toggle('hidden', tab !== 'lababersih');
+      const btns = document.querySelectorAll('.tab-btn');
+      btns[0].classList.toggle('active', tab === 'input');
+      btns[1].classList.toggle('active', tab === 'laporan');
+      btns[2].classList.toggle('active', tab === 'pbscbs');
+      btns[3].classList.toggle('active', tab === 'lababersih');
+    }
+
+    function openUrlModal() {
+      document.getElementById('modalWebAppUrl').value = localStorage.getItem('bsw_gs_webapp_url') || '';
+      document.getElementById('urlModal').classList.remove('hidden');
+      document.getElementById('modalWebAppUrl').focus();
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function onBackdropClick(e, id) {
+      if (e.target.id === id) closeModal(id);
+    }
+
+    function saveUrlAndSync() {
+      const url = document.getElementById('modalWebAppUrl').value.trim().replace(/\s+/g, '');
+      if (!url) return alert('Masukkan URL Web App dulu.');
+      localStorage.setItem('bsw_gs_webapp_url', url);
+      closeModal('urlModal');
+      syncCashFromSheet();
+    }
+
+    function fmtComma(num) {
+      if (num === '' || num === null || num === undefined || isNaN(num)) return '';
+      return Math.round(Number(num)).toLocaleString('en-US');
+    }
+
+    function parseCommaNumber(val) {
+      if (typeof val === 'number') return isNaN(val) ? 0 : val;
+      let s = String(val || '').trim();
+      if (!s) return 0;
+      if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+      else s = s.replace(/[^\d.-]/g, '');
+      const n = Number(s);
+      return isNaN(n) ? 0 : n;
+    }
+
+    document.querySelectorAll('.money-input').forEach(inp => {
+      inp.addEventListener('input', () => {
+        const raw = inp.value.replace(/[^\d-]/g, '');
+        if (!raw || raw === '-') { inp.value = raw; return; }
+        const neg = raw.startsWith('-');
+        const digits = raw.replace(/-/g, '');
+        inp.value = (neg ? '-' : '') + Number(digits).toLocaleString('en-US');
+      });
+    });
+
+    function fmtDateDMY(iso) {
+      if (!iso || iso === '0000-00-00') return '';
+      const [y, m, d] = iso.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function parseExcelDate(val) {
+      if (!val) return '';
+      if (val instanceof Date && !isNaN(val)) {
+        return `${val.getFullYear()}-${String(val.getMonth()+1).padStart(2,'0')}-${String(val.getDate()).padStart(2,'0')}`;
+      }
+      if (typeof val === 'number') {
+        const d = XLSX.SSF.parse_date_code(val);
+        if (d) return `${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}`;
+      }
+      const s = String(val).trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+      if (/^\d{2}[-\/]\d{2}[-\/]\d{4}/.test(s)) {
+        const [d, m, y] = s.slice(0, 10).split(/[-\/]/);
+        return `${y}-${m}-${d}`;
+      }
+      const dt = new Date(s);
+      if (!isNaN(dt)) {
+        return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+      }
+      return '';
+    }
+
+    function colLetterToIndex(letter) {
+      const s = String(letter || '').trim().toUpperCase();
+      let idx = 0;
+      for (let i = 0; i < s.length; i++) idx = idx * 26 + (s.charCodeAt(i) - 64);
+      return idx - 1;
+    }
+
+    function getCellByLetter(rowCells, letter) {
+      const idx = colLetterToIndex(letter);
+      return idx >= 0 && idx < rowCells.length ? rowCells[idx] : '';
+    }
+
+    function getPaidAction(val) {
+      if (val === true) return 'paid';
+      if (val === false || val === null || val === undefined) return 'skip';
+      const s = String(val).trim().toLowerCase();
+      if (s === '1' || s === 'true' || s === 'paid') return 'paid';
+      if (s === '2') return 'retur2';
+      return 'skip';
+    }
+
+    function isPbsOrCbs(notes) {
+      return /\b(cbs|pbs)\b/i.test(String(notes || ''));
+    }
+
+    function pickField(obj, candidates) {
+      const keys = Object.keys(obj || {});
+      for (const cand of candidates) {
+        const found = keys.find(k => k.toLowerCase().replace(/[^a-z0-9]/g, '') === cand.toLowerCase().replace(/[^a-z0-9]/g, ''));
+        if (found !== undefined) return obj[found];
+      }
+      return 0;
+    }
+
+    // --- PIN ADMIN ---
+    function requestEditPin(target) {
+      pendingPinTarget = target || 'lk';
+      document.getElementById('adminPinInput').value = '';
+      document.getElementById('pinError').classList.add('hidden');
+      document.getElementById('pinModal').classList.remove('hidden');
+      document.getElementById('adminPinInput').focus();
+    }
+
+    function verifyAdminPin() {
+      const pin = document.getElementById('adminPinInput').value.trim();
+      if (pin === ADMIN_PIN) {
+        closeModal('pinModal');
+        if (pendingPinTarget === 'lb') setLbDateMode('edit');
+        else setDateMode('edit');
+      } else {
+        document.getElementById('pinError').classList.remove('hidden');
+      }
+    }
+
+    // --- TAB 1: LABA KOTOR ---
+    function onTrxDateChange() {
+      const date = document.getElementById('trxDate').value;
+      if (!date) {
+        document.getElementById('dateModeBar').classList.add('hidden');
+        document.getElementById('trxDateInfo').textContent = 'Pilih tanggal transaksi di kalender.';
+        return;
+      }
+      document.getElementById('saldoDate').value = date;
+      document.getElementById('purchaseOverrideDate').value = date;
+
+      const existing = submissionsByDate[date];
+      if (existing) {
+        document.getElementById('dateModeBar').classList.remove('hidden');
+        loadSubmissionIntoForm(existing);
+        setDateMode('review');
+        document.getElementById('trxDateInfo').innerHTML =
+          `Data tanggal <b>${fmtDateDMY(date)}</b> ditemukan. Mode <b>Review</b> aktif (terkunci).`;
+      } else {
+        document.getElementById('dateModeBar').classList.add('hidden');
+        setDateMode('new');
+        applySheetCashForDate(date);
+        document.getElementById('trxDateInfo').innerHTML =
+          `Tanggal aktif: <b>${fmtDateDMY(date)}</b> (input baru).`;
+      }
+    }
+
+    function loadSubmissionIntoForm(sub) {
+      document.getElementById('saldoDate').value = sub.saldoDate || sub.trxDate || '';
+      document.getElementById('saldoAmount').value = sub.saldoAmount ? fmtComma(sub.saldoAmount) : '';
+      document.getElementById('purchaseOverrideDate').value = sub.purchaseOverrideDate || sub.trxDate || '';
+      cashEntries = Array.isArray(sub.cashEntries) ? sub.cashEntries.slice() : [];
+      rawPurchaseRows = Array.isArray(sub.rawPurchaseRows) ? sub.rawPurchaseRows.slice() : [];
+      rawReturRows = Array.isArray(sub.rawReturRows) ? sub.rawReturRows.slice() : [];
+      rawPbsCbsRows = Array.isArray(sub.rawPbsCbsRows) ? sub.rawPbsCbsRows.slice() : [];
+      skippedUnpaidCount = Number(sub.skippedUnpaidCount || 0);
+      renderCashList();
+      updateUploadStatus();
+    }
+
+    function setDateMode(mode) {
+      currentDateMode = mode;
+      const isReadOnly = mode === 'review';
+      document.getElementById('formEditableArea').querySelectorAll('input, button').forEach(el => {
+        if (el.id === 'btnClearForm') return;
+        el.disabled = isReadOnly;
+      });
+      document.getElementById('btnModeReview').classList.toggle('active', mode === 'review');
+      document.getElementById('btnModeEdit').classList.toggle('active', mode === 'edit');
+      document.getElementById('lockStatusText').textContent = isReadOnly
+        ? 'Mode Review: hanya melihat, tidak bisa mengedit.'
+        : 'Mode Edit terbuka (PIN terverifikasi).';
+    }
+
+    async function syncCashFromSheet() {
+      const baseUrl = (localStorage.getItem('bsw_gs_webapp_url') || '').trim().replace(/\s+/g, '');
+      const statusEl = document.getElementById('syncStatus');
+      if (!baseUrl) {
+        statusEl.innerHTML = '<span class="badge-err">URL Web App belum diisi. Klik ⚙ URL Web App.</span>';
+        return;
+      }
+      let fetchUrl = baseUrl + (baseUrl.includes('?') ? '&' : '?') + (baseUrl.includes('action=') ? '' : 'action=getOwner&') + '_t=' + Date.now();
+      statusEl.textContent = 'Menarik data dari Laporan Kasir...';
+      try {
+        const res = await fetch(fetchUrl);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const text = await res.text();
+        if (text.trim().startsWith('<!DOCTYPE') || text.trim().startsWith('<html')) {
+          throw new Error('Respons HTML. Cek deployment Apps Script (New version & Anyone).');
+        }
+        const json = JSON.parse(text);
+        const rows = Array.isArray(json) ? json : (Array.isArray(json.ownerData) ? json.ownerData : (json.data || []));
+        sheetOwnerRows = rows
+          .map(r => ({
+            date: parseExcelDate(pickField(r, ['tanggal', 'date'])),
+            amount: parseCommaNumber(pickField(r, ['totalLabaKotor', 'total_laba_kotor', 'labakotor'])),
+            cashless: parseCommaNumber(pickField(r, ['cashless', 'totalCashless', 'nonTunai'])),
+            transferBri: parseCommaNumber(pickField(r, ['transferKeBri', 'transfer_ke_bri', 'transferBri', 'transfer_bri', 'tfBri', 'bri'])),
+            cash: parseCommaNumber(pickField(r, ['cash', 'tunai', 'totalCash']))
+          }))
+          .filter(x => x.date)
+          .sort((a, b) => a.date.localeCompare(b.date));
+
+        statusEl.innerHTML = `<span class="badge-ok">✓ Tersinkron (${sheetOwnerRows.length} tanggal di RINCIAN_OWNER)</span>`;
+        const trxDate = document.getElementById('trxDate').value;
+        if (trxDate && currentDateMode !== 'review') applySheetCashForDate(trxDate);
+
+        const lbDate = document.getElementById('lbDate').value;
+        if (lbDate && currentLbMode !== 'review') applySheetLbForDate(lbDate);
+      } catch (err) {
+        statusEl.innerHTML = `<span class="badge-err">Gagal sinkron: ${err.message}</span>`;
+      }
+    }
+
+    function applySheetCashForDate(date) {
+      const found = sheetOwnerRows.find(r => r.date === date && r.amount > 0);
+      cashEntries = found ? [{ date: found.date, amount: found.amount }] : [];
+      renderCashList();
+    }
+
+    function removeCash(idx) {
+      if (currentDateMode === 'review') return;
+      cashEntries.splice(idx, 1);
+      renderCashList();
+    }
+
+    function renderCashList() {
+      const el = document.getElementById('cashList');
+      if (!cashEntries.length) {
+        el.innerHTML = '<span class="muted">Belum ada nominal laba kotor untuk tanggal ini.</span>';
+        return;
+      }
+      el.innerHTML = cashEntries.map((c, i) => `
+        <div class="cash-item">
+          <span><b>${fmtDateDMY(c.date)}</b> — CASH LABA KOTOR BSW : ${fmtComma(c.amount)} <span class="badge" style="margin-left:6px;">Otomatis Kasir</span></span>
+          <button type="button" class="danger" onclick="removeCash(${i})" ${currentDateMode === 'review' ? 'disabled' : ''}>Hapus</button>
+        </div>
+      `).join('');
+    }
+
+    function updateUploadStatus() {
+      if (!rawPurchaseRows.length && !rawReturRows.length && !rawPbsCbsRows.length && !skippedUnpaidCount) {
+        document.getElementById('uploadStatus').innerHTML = '';
+        return;
+      }
+      const override = document.getElementById('purchaseOverrideDate').value;
+      const infoDate = override ? ` • Tanggal: <b>${fmtDateDMY(override)}</b>` : '';
+      document.getElementById('uploadStatus').innerHTML =
+        `<span class="badge">✓ ${rawPurchaseRows.length} Purchase Item</span>` +
+        `<span class="badge-retur">↩ ${rawReturRows.length} DEBIT RETUR (paid=2)</span>` +
+        `<span class="badge-purple">↪ ${rawPbsCbsRows.length} PBS/CBS</span>` +
+        (skippedUnpaidCount ? `<span class="badge-warn" style="margin-left:6px;">⊘ ${skippedUnpaidCount} diabaikan</span>` : '') +
+        `<span class="muted">${infoDate}</span>`;
+    }
+
+    function processExcelFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const matrix = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+        const headers = (matrix[0] || []).map(h => String(h || '').trim().toLowerCase());
+        const findHeaderIdx = (name) => headers.findIndex(h => h === name);
+
+        const idxPaid = findHeaderIdx('paid');
+        const idxNotes = findHeaderIdx('notes');
+        const idxDate = findHeaderIdx('purchase date');
+        const idxPo = findHeaderIdx('purchase no');
+        const idxTotalAmt = findHeaderIdx('total amount') >= 0 ? findHeaderIdx('total amount') : colLetterToIndex('Q');
+        const idxPaidAmt = findHeaderIdx('paid amount') >= 0 ? findHeaderIdx('paid amount') : colLetterToIndex('R');
+        const idxColQ = colLetterToIndex('Q');
+
+        rawPurchaseRows = [];
+        rawReturRows = [];
+        rawPbsCbsRows = [];
+        skippedUnpaidCount = 0;
+
+        for (let i = 1; i < matrix.length; i++) {
+          const r = matrix[i] || [];
+          const notes = String(idxNotes >= 0 ? r[idxNotes] : '').trim();
+          const origDate = parseExcelDate(idxDate >= 0 ? r[idxDate] : '');
+          const po = String(idxPo >= 0 ? r[idxPo] : '').trim();
+          const action = getPaidAction(idxPaid >= 0 ? r[idxPaid] : '');
+
+          const cellQ = getCellByLetter(r, 'Q');
+          const cellR = getCellByLetter(r, 'R');
+          const totalAmount = parseCommaNumber(cellQ !== '' ? cellQ : (idxTotalAmt >= 0 ? r[idxTotalAmt] : 0));
+          const paidAmountR = parseCommaNumber(cellR !== '' ? cellR : (idxPaidAmt >= 0 ? r[idxPaidAmt] : 0));
+
+          if (!(totalAmount > 0 || paidAmountR > 0 || po || notes)) continue;
+          if (action === 'skip') { skippedUnpaidCount++; continue; }
+
+          if (action === 'retur2') {
+            if (totalAmount > 0) {
+              if (isPbsOrCbs(notes)) rawPbsCbsRows.push({ origDate, amount: totalAmount, po, notes });
+              else rawPurchaseRows.push({ origDate, amount: totalAmount, po, notes });
+            }
+            if (paidAmountR > 0) rawReturRows.push({ origDate, amount: paidAmountR, po, notes });
+            continue;
+          }
+
+          const amount1 = idxTotalAmt === idxColQ ? totalAmount : parseCommaNumber(r[idxTotalAmt]);
+          if (isPbsOrCbs(notes)) rawPbsCbsRows.push({ origDate, amount: amount1, po, notes });
+          else rawPurchaseRows.push({ origDate, amount: amount1, po, notes });
+        }
+        updateUploadStatus();
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    document.getElementById('excelFile').addEventListener('change', (e) => processExcelFile(e.target.files[0]));
+    document.getElementById('purchaseOverrideDate').addEventListener('change', updateUploadStatus);
+
+    function generateReport() {
+      if (currentDateMode === 'review') return alert('Mode Review aktif. Klik Edit & masukkan PIN 2486 untuk mengubah.');
+      const trxDate = document.getElementById('trxDate').value;
+      if (!trxDate) return alert('Pilih Tanggal Transaksi di bagian atas dulu.');
+
+      submissionsByDate[trxDate] = {
+        trxDate,
+        saldoDate: document.getElementById('saldoDate').value || trxDate,
+        saldoAmount: parseCommaNumber(document.getElementById('saldoAmount').value),
+        purchaseOverrideDate: document.getElementById('purchaseOverrideDate').value || trxDate,
+        cashEntries: cashEntries.slice(),
+        rawPurchaseRows: rawPurchaseRows.slice(),
+        rawReturRows: rawReturRows.slice(),
+        rawPbsCbsRows: rawPbsCbsRows.slice(),
+        skippedUnpaidCount
+      };
+      saveSubmissions();
+      populateReportDateDropdown(trxDate);
+      document.getElementById('reportViewScope').value = 'by_date';
+      onReportScopeChange();
+      rebuildTablesFromHistory();
+      clearFormForNextDay();
+      switchTab('laporan');
+    }
+
+    function clearFormForNextDay() {
+      currentDateMode = 'new';
+      document.getElementById('dateModeBar').classList.add('hidden');
+      document.getElementById('trxDate').value = '';
+      document.getElementById('saldoDate').value = '';
+      document.getElementById('saldoAmount').value = '';
+      document.getElementById('purchaseOverrideDate').value = '';
+      document.getElementById('excelFile').value = '';
+      document.getElementById('uploadStatus').innerHTML = '';
+      document.getElementById('trxDateInfo').textContent = 'Form kosong. Pilih tanggal transaksi di kalender untuk input berikutnya.';
+      cashEntries = []; rawPurchaseRows = []; rawReturRows = []; rawPbsCbsRows = []; skippedUnpaidCount = 0;
+      setDateMode('new');
+      renderCashList();
+    }
+
+    // --- TAB 4: LABA BERSIH VERSI KASIR ---
+    function onLbDateChange() {
+      const date = document.getElementById('lbDate').value;
+      if (!date) {
+        document.getElementById('lbDateModeBar').classList.add('hidden');
+        document.getElementById('lbDateInfo').textContent = 'Pilih tanggal pengisian.';
+        return;
+      }
+      const existing = lbSubmissionsByDate[date];
+      if (existing) {
+        document.getElementById('lbDateModeBar').classList.remove('hidden');
+        document.getElementById('lbCashless').value = fmtComma(existing.cashless || 0);
+        document.getElementById('lbTransferBri').value = fmtComma(existing.transferBri || 0);
+        document.getElementById('lbCash').value = fmtComma(existing.cash || 0);
+        document.getElementById('lbPengeluaranKas').value = fmtComma(existing.pengeluaranKas || 0);
+        updateLbTotalDisplay();
+        setLbDateMode('review');
+        document.getElementById('lbDateInfo').innerHTML = `Data tanggal <b>${fmtDateDMY(date)}</b> ditemukan. Mode <b>Review</b> aktif.`;
+      } else {
+        document.getElementById('lbDateModeBar').classList.add('hidden');
+        setLbDateMode('new');
+        applySheetLbForDate(date);
+        document.getElementById('lbPengeluaranKas').value = '0';
+        updateLbTotalDisplay();
+      }
+    }
+
+    function applySheetLbForDate(date) {
+      const found = sheetOwnerRows.find(r => r.date === date);
+      document.getElementById('lbCashless').value = fmtComma(found ? found.cashless : 0);
+      document.getElementById('lbTransferBri').value = fmtComma(found ? found.transferBri : 0);
+      document.getElementById('lbCash').value = fmtComma(found ? found.cash : 0);
+      document.getElementById('lbDateInfo').innerHTML = found
+        ? `Data kasir tanggal <b>${fmtDateDMY(date)}</b> berhasil ditarik dari RINCIAN_OWNER.`
+        : `Belum ada data Cashless/BRI/Cash di RINCIAN_OWNER untuk tanggal <b>${fmtDateDMY(date)}</b>.`;
+      updateLbTotalDisplay();
+    }
+
+    function setLbDateMode(mode) {
+      currentLbMode = mode;
+      const isReadOnly = mode === 'review';
+      document.getElementById('lbPengeluaranKas').disabled = isReadOnly;
+      document.getElementById('btnSubmitLb').disabled = isReadOnly;
+      document.getElementById('btnLbReview').classList.toggle('active', mode === 'review');
+      document.getElementById('btnLbEdit').classList.toggle('active', mode === 'edit');
+      document.getElementById('lbLockStatusText').textContent = isReadOnly
+        ? 'Mode Review: hanya melihat.'
+        : 'Mode Edit terbuka (PIN terverifikasi).';
+    }
+
+    function updateLbTotalDisplay() {
+      const cashless = parseCommaNumber(document.getElementById('lbCashless').value);
+      const transferBri = parseCommaNumber(document.getElementById('lbTransferBri').value);
+      const cash = parseCommaNumber(document.getElementById('lbCash').value);
+      const pengeluaran = parseCommaNumber(document.getElementById('lbPengeluaranKas').value);
+      const total = cashless + transferBri + cash - pengeluaran;
+      document.getElementById('lbTotalDisplay').textContent = fmtComma(total);
+    }
+
+    function submitLabaBersih() {
+      if (currentLbMode === 'review') return alert('Mode Review aktif. Klik Edit & masukkan PIN 2486 untuk mengubah.');
+      const date = document.getElementById('lbDate').value;
+      if (!date) return alert('Pilih Tanggal Pengisian Laba Bersih dulu.');
+
+      const cashless = parseCommaNumber(document.getElementById('lbCashless').value);
+      const transferBri = parseCommaNumber(document.getElementById('lbTransferBri').value);
+      const cash = parseCommaNumber(document.getElementById('lbCash').value);
+      const pengeluaranKas = parseCommaNumber(document.getElementById('lbPengeluaranKas').value);
+      const total = cashless + transferBri + cash - pengeluaranKas;
+
+      lbSubmissionsByDate[date] = { date, cashless, transferBri, cash, pengeluaranKas, total };
+      saveLbSubmissions();
+      renderLbHistoryTable();
+      clearLbForm();
+      alert(`Laporan Laba Bersih tanggal ${fmtDateDMY(date)} berhasil disimpan.`);
+    }
+
+    function clearLbForm() {
+      currentLbMode = 'new';
+      document.getElementById('lbDateModeBar').classList.add('hidden');
+      document.getElementById('lbDate').value = '';
+      document.getElementById('lbCashless').value = '';
+      document.getElementById('lbTransferBri').value = '';
+      document.getElementById('lbCash').value = '';
+      document.getElementById('lbPengeluaranKas').value = '';
+      document.getElementById('lbTotalDisplay').textContent = '0';
+      document.getElementById('lbDateInfo').textContent = 'Pilih tanggal pengisian untuk menarik Cashless, Transfer ke BRI, dan Cash.';
+      setLbDateMode('new');
+    }
+
+    function renderLbHistoryTable() {
+      const tbody = document.getElementById('lbBody');
+      const tfoot = document.getElementById('lbFoot');
+      const rows = Object.values(lbSubmissionsByDate).sort((a, b) => a.date.localeCompare(b.date));
+
+      tbody.innerHTML = rows.map(r => `<tr style="cursor:pointer;" onclick="document.getElementById('lbDate').value='${r.date}'; onLbDateChange();" title="Klik untuk Review/Edit tanggal ini">
+        <td style="text-align:center;">${fmtDateDMY(r.date)}</td>
+        <td class="num">${fmtComma(r.cashless)}</td>
+        <td class="num">${fmtComma(r.transferBri)}</td>
+        <td class="num">${fmtComma(r.cash)}</td>
+        <td class="num">${fmtComma(r.pengeluaranKas)}</td>
+        <td class="num" style="font-weight:700;">${fmtComma(r.total)}</td>
+      </tr>`).join('');
+
+      if (!rows.length) { tfoot.innerHTML = ''; return; }
+      const sumCashless = rows.reduce((s, r) => s + r.cashless, 0);
+      const sumBri = rows.reduce((s, r) => s + r.transferBri, 0);
+      const sumCash = rows.reduce((s, r) => s + r.cash, 0);
+      const sumOut = rows.reduce((s, r) => s + r.pengeluaranKas, 0);
+      const sumTotal = rows.reduce((s, r) => s + r.total, 0);
+      tfoot.innerHTML = `<tr>
+        <td style="text-align:center;">TOTAL</td>
+        <td class="num">${fmtComma(sumCashless)}</td>
+        <td class="num">${fmtComma(sumBri)}</td>
+        <td class="num">${fmtComma(sumCash)}</td>
+        <td class="num">${fmtComma(sumOut)}</td>
+        <td class="num">${fmtComma(sumTotal)}</td>
+      </tr>`;
+    }
+
+    function copyLbTable() {
+      const rows = Object.values(lbSubmissionsByDate).sort((a, b) => a.date.localeCompare(b.date));
+      if (!rows.length) return alert('Belum ada data Laba Bersih.');
+      const sum = (k) => rows.reduce((s, r) => s + (Number(r[k]) || 0), 0);
+      const tsv = [
+        LB_HEADERS.join('\t'),
+        ...rows.map(r => [fmtDateDMY(r.date), r.cashless, r.transferBri, r.cash, r.pengeluaranKas, r.total].join('\t')),
+        ['TOTAL', sum('cashless'), sum('transferBri'), sum('cash'), sum('pengeluaranKas'), sum('total')].join('\t')
+      ].join('\n');
+      navigator.clipboard.writeText(tsv).then(() => alert('Data Laba Bersih berhasil di-copy!'));
+    }
+
+    function exportLbExcel() {
+      const rows = Object.values(lbSubmissionsByDate).sort((a, b) => a.date.localeCompare(b.date));
+      if (!rows.length) return alert('Belum ada data Laba Bersih.');
+      const sum = (k) => rows.reduce((s, r) => s + (Number(r[k]) || 0), 0);
+      const data = [
+        ...rows.map(r => ({
+          TANGGAL: fmtDateDMY(r.date),
+          CASHLESS: r.cashless,
+          'TRANSFER KE BRI': r.transferBri,
+          CASH: r.cash,
+          'PENGELUARAN VIA KAS': r.pengeluaranKas,
+          'TOTAL LABA BERSIH': r.total
+        })),
+        {
+          TANGGAL: 'TOTAL',
+          CASHLESS: sum('cashless'),
+          'TRANSFER KE BRI': sum('transferBri'),
+          CASH: sum('cash'),
+          'PENGELUARAN VIA KAS': sum('pengeluaranKas'),
+          'TOTAL LABA BERSIH': sum('total')
+        }
+      ];
+      const ws = XLSX.utils.json_to_sheet(data, { header: LB_HEADERS });
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'LABA BERSIH');
+      XLSX.writeFile(wb, 'Laba-Bersih-Versi-Kasir-BSW.xlsx');
+    }
+
+    // --- TAB 2 & 3 ---
+    function populateReportDateDropdown(preferredDate) {
+      const sel = document.getElementById('reportSpecificDate');
+      const dates = Object.keys(submissionsByDate).sort();
+      if (!dates.length) { sel.innerHTML = '<option value="">Belum ada tanggal tersubmit</option>'; return; }
+      sel.innerHTML = dates.map(d => `<option value="${d}">${fmtDateDMY(d)}</option>`).join('');
+      if (preferredDate && dates.includes(preferredDate)) sel.value = preferredDate;
+      else if (!dates.includes(sel.value)) sel.value = dates[dates.length - 1];
+    }
+
+    function onReportScopeChange() {
+      const scope = document.getElementById('reportViewScope').value;
+      document.getElementById('reportSpecificDateWrap').classList.toggle('hidden', scope !== 'by_date');
+      rebuildTablesFromHistory();
+    }
+
+    function toggleFilterMode() {
+      const mode = document.getElementById('filterMode').value;
+      document.getElementById('rangeStartWrap').classList.toggle('hidden', mode !== 'range');
+      document.getElementById('rangeEndWrap').classList.toggle('hidden', mode !== 'range');
+    }
+
+    function resetReportFilters() {
+      document.getElementById('reportViewScope').value = 'all_submitted';
+      document.getElementById('filterMode').value = 'all';
+      document.getElementById('filterStartDate').value = '';
+      document.getElementById('filterEndDate').value = '';
+      onReportScopeChange();
+      toggleFilterMode();
+      rebuildTablesFromHistory();
+    }
+
+    function rebuildTablesFromHistory() {
+      const scope = document.getElementById('reportViewScope').value;
+      const specificDate = document.getElementById('reportSpecificDate').value;
+      const filterMode = document.getElementById('filterMode').value;
+      const start = document.getElementById('filterStartDate').value;
+      const end = document.getElementById('filterEndDate').value;
+
+      let subs = Object.values(submissionsByDate).sort((a, b) => a.trxDate.localeCompare(b.trxDate));
+      if (scope === 'by_date') subs = specificDate ? subs.filter(s => s.trxDate === specificDate) : [];
+      if (filterMode === 'range') subs = subs.filter(s => (!start || s.trxDate >= start) && (!end || s.trxDate <= end));
+
+      let items = [];
+      let pbsItems = [];
+      subs.forEach(sub => {
+        if (sub.saldoAmount) items.push({ isoDate: sub.saldoDate || sub.trxDate, order: 0, nama: 'SALDO BULAN SEBELUM', debet: sub.saldoAmount, kredit: '', keterangan: '', noPo: '' });
+        (sub.cashEntries || []).forEach(c => items.push({ isoDate: c.date || sub.trxDate, order: 1, nama: 'CASH LABA KOTOR BSW', debet: c.amount, kredit: '', keterangan: '', noPo: '' }));
+        (sub.rawReturRows || []).forEach(r => items.push({ isoDate: sub.purchaseOverrideDate || r.origDate || sub.trxDate, order: 1.5, nama: 'DEBIT RETUR', debet: r.amount, kredit: '', keterangan: r.notes, noPo: r.po }));
+        (sub.rawPurchaseRows || []).forEach(p => items.push({ isoDate: sub.purchaseOverrideDate || p.origDate || sub.trxDate, order: 2, nama: 'PURCHASE ITEM', debet: '', kredit: p.amount, keterangan: p.notes, noPo: p.po }));
+        (sub.rawPbsCbsRows || []).forEach(p => pbsItems.push({ isoDate: sub.purchaseOverrideDate || p.origDate || sub.trxDate, TANGGAL: fmtDateDMY(sub.purchaseOverrideDate || p.origDate || sub.trxDate), 'NAMA ITEM': 'SALES PBS/CBS', NOMINAL: Math.round(p.amount), KETERANGAN: p.notes, 'NO PO': p.po }));
+      });
+
+      items.sort((a, b) => a.isoDate.localeCompare(b.isoDate) || a.order - b.order);
+      let saldo = 0;
+      visibleReportRows = items.map(it => {
+        saldo += (Number(it.debet) || 0) - (Number(it.kredit) || 0);
+        return { TANGGAL: fmtDateDMY(it.isoDate), 'NAMA ITEM': it.nama, DEBET: it.debet === '' ? '' : Math.round(it.debet), KREDIT: it.kredit === '' ? '' : Math.round(it.kredit), KETERANGAN: it.keterangan, 'NO PO': it.noPo, 'SALDO AKHIR': Math.round(saldo) };
+      });
+      pbsItems.sort((a, b) => a.isoDate.localeCompare(b.isoDate));
+      visiblePbsRows = pbsItems;
+      renderReportTable();
+      renderPbsTable();
+    }
+
+    function renderReportTable() {
+      const tbody = document.getElementById('reportBody');
+      const tfoot = document.getElementById('reportFoot');
+      tbody.innerHTML = visibleReportRows.map(r => {
+        const cls = r['NAMA ITEM'] === 'SALDO BULAN SEBELUM' ? 'row-saldo'
+                  : r['NAMA ITEM'] === 'CASH LABA KOTOR BSW' ? 'row-cash'
+                  : r['NAMA ITEM'] === 'DEBIT RETUR' ? 'row-retur' : '';
+        return `<tr class="${cls}">
+          <td style="text-align:center;">${r.TANGGAL}</td>
+          <td>${r['NAMA ITEM']}</td>
+          <td class="num">${fmtComma(r.DEBET)}</td>
+          <td class="num">${fmtComma(r.KREDIT)}</td>
+          <td>${r.KETERANGAN}</td>
+          <td>${r['NO PO']}</td>
+          <td class="num">${fmtComma(r['SALDO AKHIR'])}</td>
+        </tr>`;
+      }).join('');
+      const totalDebet = visibleReportRows.reduce((s, r) => s + (Number(r.DEBET) || 0), 0);
+      const totalKredit = visibleReportRows.reduce((s, r) => s + (Number(r.KREDIT) || 0), 0);
+      const lastSaldo = visibleReportRows.length ? visibleReportRows[visibleReportRows.length - 1]['SALDO AKHIR'] : 0;
+      tfoot.innerHTML = visibleReportRows.length ? `<tr><td colspan="2" style="text-align:right;">TOTAL</td><td class="num">${fmtComma(totalDebet)}</td><td class="num">${fmtComma(totalKredit)}</td><td colspan="2"></td><td class="num">${fmtComma(lastSaldo)}</td></tr>` : '';
+      document.getElementById('summaryInfo').textContent = `${visibleReportRows.length} baris ditampilkan • Saldo Akhir: ${fmtComma(lastSaldo)}`;
+    }
+
+    function renderPbsTable() {
+      const tbody = document.getElementById('pbsBody');
+      const tfoot = document.getElementById('pbsFoot');
+      tbody.innerHTML = visiblePbsRows.map(r => `<tr>
+        <td style="text-align:center;">${r.TANGGAL}</td>
+        <td>${r['NAMA ITEM']}</td>
+        <td class="num">${fmtComma(r.NOMINAL)}</td>
+        <td>${r.KETERANGAN}</td>
+        <td>${r['NO PO']}</td>
+      </tr>`).join('');
+      const total = visiblePbsRows.reduce((s, r) => s + (Number(r.NOMINAL) || 0), 0);
+      tfoot.innerHTML = visiblePbsRows.length ? `<tr><td colspan="2" style="text-align:right;">TOTAL</td><td class="num">${fmtComma(total)}</td><td colspan="2"></td></tr>` : '';
+      document.getElementById('pbsSummaryInfo').textContent = `${visiblePbsRows.length} baris PBS/CBS • Total Nominal: ${fmtComma(total)}`;
+    }
+
+    function exportExcel() {
+      if (!visibleReportRows.length) return alert('Belum ada laporan untuk di-export.');
+      const totalDebet = visibleReportRows.reduce((s, r) => s + (Number(r.DEBET) || 0), 0);
+      const totalKredit = visibleReportRows.reduce((s, r) => s + (Number(r.KREDIT) || 0), 0);
+      const lastSaldo = visibleReportRows[visibleReportRows.length - 1]['SALDO AKHIR'];
+      const ws = XLSX.utils.json_to_sheet([...visibleReportRows, { TANGGAL: '', 'NAMA ITEM': 'TOTAL', DEBET: totalDebet, KREDIT: totalKredit, KETERANGAN: '', 'NO PO': '', 'SALDO AKHIR': lastSaldo }], { header: REPORT_HEADERS });
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'LABA KOTOR');
+      XLSX.writeFile(wb, 'Laporan-Laba-Kotor-BSW.xlsx');
+    }
+
+    function copyTable() {
+      if (!visibleReportRows.length) return alert('Belum ada data.');
+      const totalDebet = visibleReportRows.reduce((s, r) => s + (Number(r.DEBET) || 0), 0);
+      const totalKredit = visibleReportRows.reduce((s, r) => s + (Number(r.KREDIT) || 0), 0);
+      const lastSaldo = visibleReportRows[visibleReportRows.length - 1]['SALDO AKHIR'];
+      const tsv = [REPORT_HEADERS.join('\t'), ...visibleReportRows.map(r => REPORT_HEADERS.map(h => r[h] ?? '').join('\t')), ['', 'TOTAL', totalDebet, totalKredit, '', '', lastSaldo].join('\t')].join('\n');
+      navigator.clipboard.writeText(tsv).then(() => alert('Berhasil di-copy!'));
+    }
+
+    function exportPbsExcel() {
+      if (!visiblePbsRows.length) return alert('Belum ada data PBS/CBS.');
+      const total = visiblePbsRows.reduce((s, r) => s + (Number(r.NOMINAL) || 0), 0);
+      const ws = XLSX.utils.json_to_sheet([...visiblePbsRows, { TANGGAL: '', 'NAMA ITEM': 'TOTAL', NOMINAL: total, KETERANGAN: '', 'NO PO': '' }], { header: PBS_HEADERS });
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'SALES PBS_CBS');
+      XLSX.writeFile(wb, 'Sales-PBS-CBS-BSW.xlsx');
+    }
+
+    function copyPbsTable() {
+      if (!visiblePbsRows.length) return alert('Belum ada data PBS/CBS.');
+      const total = visiblePbsRows.reduce((s, r) => s + (Number(r.NOMINAL) || 0), 0);
+      const tsv = [PBS_HEADERS.join('\t'), ...visiblePbsRows.map(r => PBS_HEADERS.map(h => r[h] ?? '').join('\t')), ['', 'TOTAL', total, '', ''].join('\t')].join('\n');
+      navigator.clipboard.writeText(tsv).then(() => alert('Data PBS/CBS berhasil di-copy!'));
+    }
+  </script>
+</body>
+</html>
