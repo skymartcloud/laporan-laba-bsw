@@ -374,6 +374,11 @@
           <tfoot id="pbsFoot"></tfoot>
         </table>
       </div>
+
+      <div class="actions" style="justify-content:flex-end; margin-top:14px;">
+        <span id="pbsSaveSheetStatus" class="muted" style="margin-right:auto;"></span>
+        <button type="button" id="btnSavePbsSheet" class="blue" onclick="savePbsToSheet()">Simpan ke Sheet</button>
+      </div>
     </div>
 
     <!-- SUB-TAB: INPUT LABA BERSIH -->
@@ -742,6 +747,7 @@
     const STORAGE_KEY_REPORTS = 'bsw_lk_submissions_v1';
     const STORAGE_KEY_LB = 'bsw_lb_submissions_v1';
     const STORAGE_KEY_MB = 'bsw_mb_submissions_v3';
+    const STORAGE_KEY_URL = 'bsw_gs_webapp_url';
     const REPORT_HEADERS = ['TANGGAL', 'NAMA ITEM', 'DEBET', 'KREDIT', 'KETERANGAN', 'NO PO', 'SALDO AKHIR'];
     const PBS_HEADERS = ['TANGGAL', 'NAMA ITEM', 'NOMINAL', 'KETERANGAN', 'NO PO'];
     const LB_HEADERS = ['TANGGAL', 'CASHLESS', 'TRANSFER KE BRI', 'CASH', 'PENGELUARAN VIA KAS', 'KETERANGAN PENGELUARAN', 'TOTAL LABA BERSIH'];
@@ -768,6 +774,28 @@
     let pendingPinTarget = 'lk';
     let pinVerifyTimer = null;
 
+    function readPersistedWebAppUrl() {
+      let fromStorage = '';
+      let fromSession = '';
+      let fromWindow = '';
+      try { fromStorage = localStorage.getItem(STORAGE_KEY_URL) || ''; } catch (_) {}
+      try { fromSession = sessionStorage.getItem(STORAGE_KEY_URL) || ''; } catch (_) {}
+      try {
+        if (window.name && window.name.indexOf('BSW_URL:') === 0) {
+          fromWindow = window.name.slice('BSW_URL:'.length);
+        }
+      } catch (_) {}
+      return (fromStorage || fromSession || fromWindow || DEFAULT_WEBAPP_URL || '').trim().replace(/\s+/g, '');
+    }
+
+    function persistWebAppUrl(url) {
+      const clean = String(url || '').trim().replace(/\s+/g, '');
+      if (!clean) return;
+      try { localStorage.setItem(STORAGE_KEY_URL, clean); } catch (_) {}
+      try { sessionStorage.setItem(STORAGE_KEY_URL, clean); } catch (_) {}
+      try { window.name = 'BSW_URL:' + clean; } catch (_) {}
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       document.getElementById('entryPinInput').focus();
       loadSubmissions();
@@ -780,12 +808,13 @@
       onMbScopeChange();
       renderMbReport();
 
-      if (DEFAULT_WEBAPP_URL) {
-        localStorage.setItem('bsw_gs_webapp_url', DEFAULT_WEBAPP_URL);
+      const savedUrl = readPersistedWebAppUrl();
+      if (savedUrl) {
+        persistWebAppUrl(savedUrl);
+        syncCashFromSheet();
+      } else {
+        document.getElementById('syncStatus').innerHTML = '<span class="muted">URL Web App belum diatur. Klik <b>⚙ URL Web App</b> untuk mengisi.</span>';
       }
-      const savedUrl = (localStorage.getItem('bsw_gs_webapp_url') || DEFAULT_WEBAPP_URL || '').trim();
-      if (savedUrl) syncCashFromSheet();
-      else document.getElementById('syncStatus').innerHTML = '<span class="muted">URL Web App belum diatur. Klik <b>⚙ URL Web App</b> untuk mengisi.</span>';
       renderCashList();
     });
 
@@ -841,7 +870,11 @@
       if (mbActive) { document.getElementById('sub-mb').classList.remove('collapsed'); document.getElementById('group-mb').classList.add('open'); }
     }
 
-    function openUrlModal() { document.getElementById('modalWebAppUrl').value = localStorage.getItem('bsw_gs_webapp_url') || DEFAULT_WEBAPP_URL || ''; document.getElementById('urlModal').classList.remove('hidden'); document.getElementById('modalWebAppUrl').focus(); }
+    function openUrlModal() {
+      document.getElementById('modalWebAppUrl').value = readPersistedWebAppUrl();
+      document.getElementById('urlModal').classList.remove('hidden');
+      document.getElementById('modalWebAppUrl').focus();
+    }
     function closeModal(id) {
       if (pinVerifyTimer) { clearTimeout(pinVerifyTimer); pinVerifyTimer = null; }
       document.getElementById(id).classList.add('hidden');
@@ -850,21 +883,28 @@
     function saveUrlAndSync() {
       const url = document.getElementById('modalWebAppUrl').value.trim().replace(/\s+/g, '');
       if (!url) return alert('Masukkan URL Web App dulu.');
-      localStorage.setItem('bsw_gs_webapp_url', url); closeModal('urlModal'); syncCashFromSheet();
+      persistWebAppUrl(url);
+      closeModal('urlModal');
+      syncCashFromSheet();
     }
 
     function getCleanWebAppUrl() {
-      const baseUrl = (localStorage.getItem('bsw_gs_webapp_url') || DEFAULT_WEBAPP_URL || '').trim().replace(/\s+/g, '');
+      const baseUrl = readPersistedWebAppUrl();
       if (!baseUrl) return '';
-      return baseUrl.replace(/([?&])action=[^&]*/g, '').replace(/\?$/, '');
+      return baseUrl
+        .replace(/([?&])action=[^&]*/g, '')
+        .replace(/([?&])_t=[^&]*/g, '')
+        .replace(/\?$/, '');
     }
 
     async function postToSheet(payload) {
       const cleanBase = getCleanWebAppUrl();
       if (!cleanBase) return { ok: false, skipped: true };
-      const res = await fetch(cleanBase, {
+      const postUrl = cleanBase + (cleanBase.includes('?') ? '&' : '?') + '_t=' + Date.now();
+      const res = await fetch(postUrl, {
         method: 'POST',
         redirect: 'follow',
+        cache: 'no-store',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(payload)
       });
@@ -997,7 +1037,7 @@
       const fetchUrl = cleanBase + (cleanBase.includes('?') ? '&' : '?') + 'action=getAllData&_t=' + Date.now();
       statusEl.textContent = 'Menarik data dari Laporan Kasir...';
       try {
-        const res = await fetch(fetchUrl);
+        const res = await fetch(fetchUrl, { cache: 'no-store' });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const text = await res.text();
         if (text.trim().startsWith('<!DOCTYPE') || text.trim().startsWith('<html')) throw new Error('Respons HTML. Cek deployment Apps Script.');
@@ -1792,6 +1832,36 @@
       const total = visiblePbsRows.reduce((s, r) => s + (Number(r.NOMINAL) || 0), 0);
       tfoot.innerHTML = visiblePbsRows.length ? `<tr><td colspan="2" style="text-align:right;">TOTAL</td><td class="num">${fmtComma(total)}</td><td colspan="2"></td></tr>` : '';
       document.getElementById('pbsSummaryInfo').textContent = `${visiblePbsRows.length} baris PBS/CBS • Total Nominal: ${fmtComma(total)}`;
+    }
+    async function savePbsToSheet() {
+      const statusEl = document.getElementById('pbsSaveSheetStatus');
+      const btn = document.getElementById('btnSavePbsSheet');
+      if (!visiblePbsRows.length) return alert('Belum ada data Sales PBS/CBS untuk disimpan.');
+      if (!getCleanWebAppUrl()) {
+        statusEl.innerHTML = '<span class="badge-err">URL Web App belum diatur. Klik ⚙ URL Web App di tab Input.</span>';
+        return;
+      }
+      const payload = {
+        action: 'savePbsCbs',
+        rows: visiblePbsRows.map(r => ({
+          tanggal: r.TANGGAL,
+          namaItem: r['NAMA ITEM'],
+          nominal: r.NOMINAL === '' ? '' : Number(r.NOMINAL),
+          keterangan: r.KETERANGAN || '',
+          noPo: r['NO PO'] || ''
+        }))
+      };
+      btn.disabled = true;
+      statusEl.textContent = 'Menyimpan laporan Sales PBS/CBS ke Google Sheet...';
+      try {
+        const res = await postToSheet(payload);
+        if (res && res.ok === false && !res.skipped) throw new Error(res.error || 'Respons gagal');
+        statusEl.innerHTML = `<span class="badge-ok">✓ Berhasil mengirim ${payload.rows.length} baris ke Sheet</span>`;
+      } catch (err) {
+        statusEl.innerHTML = `<span class="badge-err">Gagal simpan ke Sheet: ${err.message}</span>`;
+      } finally {
+        btn.disabled = false;
+      }
     }
     function exportExcel() { if (!visibleReportRows.length) return alert('Belum ada data.'); const td = visibleReportRows.reduce((s, r) => s + (Number(r.DEBET) || 0), 0), tk = visibleReportRows.reduce((s, r) => s + (Number(r.KREDIT) || 0), 0), ls = visibleReportRows[visibleReportRows.length - 1]['SALDO AKHIR']; const ws = XLSX.utils.json_to_sheet([...visibleReportRows, { TANGGAL: '', 'NAMA ITEM': 'TOTAL', DEBET: td, KREDIT: tk, KETERANGAN: '', 'NO PO': '', 'SALDO AKHIR': ls }], { header: REPORT_HEADERS }); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'LABA KOTOR'); XLSX.writeFile(wb, 'Laporan-Laba-Kotor-BSW.xlsx'); }
     function copyTable() { if (!visibleReportRows.length) return alert('Belum ada data.'); const td = visibleReportRows.reduce((s, r) => s + (Number(r.DEBET) || 0), 0), tk = visibleReportRows.reduce((s, r) => s + (Number(r.KREDIT) || 0), 0), ls = visibleReportRows[visibleReportRows.length - 1]['SALDO AKHIR']; navigator.clipboard.writeText([REPORT_HEADERS.join('\t'), ...visibleReportRows.map(r => REPORT_HEADERS.map(h => r[h] ?? '').join('\t')), ['', 'TOTAL', td, tk, '', '', ls].join('\t')].join('\n')).then(() => alert('Berhasil di-copy!')); }
