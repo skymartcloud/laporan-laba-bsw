@@ -750,6 +750,7 @@
     const STORAGE_KEY_REPORTS = 'bsw_lk_submissions_v1';
     const STORAGE_KEY_LB = 'bsw_lb_submissions_v1';
     const STORAGE_KEY_MB = 'bsw_mb_submissions_v3';
+    const DEFAULT_SYNC_WEBAPP_URL = 'ISI_URL_EXEC_LAPORAN_KASIR_ANDA';
     const STORAGE_KEY_URL = 'bsw_gs_webapp_url_v';
     const REPORT_HEADERS = ['TANGGAL', 'NAMA ITEM', 'DEBET', 'KREDIT', 'KETERANGAN', 'NO PO', 'SALDO AKHIR'];
     const PBS_HEADERS = ['TANGGAL', 'NAMA ITEM', 'NOMINAL', 'KETERANGAN', 'NO PO'];
@@ -777,27 +778,37 @@ let visibleReportRows = [];
     let pendingPinTarget = 'lk';
     let pinVerifyTimer = null;
 
-    function readPersistedWebAppUrl() {
-      let fromStorage = '';
-      let fromSession = '';
-      let fromWindow = '';
-      try { fromStorage = localStorage.getItem(STORAGE_KEY_URL) || ''; } catch (_) {}
-      try { fromSession = sessionStorage.getItem(STORAGE_KEY_URL) || ''; } catch (_) {}
-      try {
-        if (window.name && window.name.indexOf('BSW_URL:') === 0) {
-          fromWindow = window.name.slice('BSW_URL:'.length);
-        }
-      } catch (_) {}
-      return (fromStorage || fromSession || fromWindow || DEFAULT_WEBAPP_URL || '').trim().replace(/\s+/g, '');
+    function readSyncWebAppUrl() {
+  let fromStorage = '';
+  let fromSession = '';
+  let fromWindow = '';
+  try { fromStorage = localStorage.getItem(STORAGE_KEY_SYNC_URL) || ''; } catch (_) {}
+  try { fromSession = sessionStorage.getItem(STORAGE_KEY_SYNC_URL) || ''; } catch (_) {}
+  try {
+    if (window.name && window.name.indexOf('BSW_SYNC_URL:') === 0) {
+      fromWindow = window.name.slice('BSW_SYNC_URL:'.length);
     }
+  } catch (_) {}
+  return (fromStorage || fromSession || fromWindow || DEFAULT_SYNC_WEBAPP_URL || '').trim().replace(/\s+/g, '');
+}
 
-    function persistWebAppUrl(url) {
-      const clean = String(url || '').trim().replace(/\s+/g, '');
-      if (!clean) return;
-      try { localStorage.setItem(STORAGE_KEY_URL, clean); } catch (_) {}
-      try { sessionStorage.setItem(STORAGE_KEY_URL, clean); } catch (_) {}
-      try { window.name = 'BSW_URL:' + clean; } catch (_) {}
-    }
+function persistSyncWebAppUrl(url) {
+  const clean = String(url || '').trim().replace(/\s+/g, '');
+  if (!clean) return;
+  try { localStorage.setItem(STORAGE_KEY_SYNC_URL, clean); } catch (_) {}
+  try { sessionStorage.setItem(STORAGE_KEY_SYNC_URL, clean); } catch (_) {}
+  try { window.name = 'BSW_SYNC_URL:' + clean; } catch (_) {}
+}
+
+function getCleanSyncWebAppUrl() {
+  const baseUrl = readSyncWebAppUrl();
+  if (!baseUrl) return '';
+  return baseUrl
+    .replace(/([?&])action=[^&]*/g, '')
+    .replace(/([?&])_t=[^&]*/g, '')
+    .replace(/\?$/, '');
+}
+    
     window.addEventListener('DOMContentLoaded', () => {
       document.getElementById('entryPinInput').focus();
       loadSubmissions();
@@ -1036,7 +1047,7 @@ let visibleReportRows = [];
     }
 
     async function syncCashFromSheet() {
-      const cleanBase = getCleanWebAppUrl();
+      const cleanBase = getCleanSyncWebAppUrl();
       const statusEl = document.getElementById('syncStatus');
       if (!cleanBase) { statusEl.innerHTML = '<span class="badge-err">URL Web App belum diisi. Klik ⚙ URL Web App.</span>'; return; }
       const fetchUrl = cleanBase + (cleanBase.includes('?') ? '&' : '?') + 'action=getAllData&_t=' + Date.now();
