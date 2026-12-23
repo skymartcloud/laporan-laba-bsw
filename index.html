@@ -767,7 +767,7 @@
     let lbSubmissionsByDate = {};
     let mbSubmissionsByDate = {};
 
-    let visibleReportRows = [];
+let visibleReportRows = [];
     let visiblePbsRows = [];
     let visibleLbRows = [];
     let visibleMbVerticalRows = [];
@@ -778,19 +778,7 @@
     let pinVerifyTimer = null;
 
     function readPersistedWebAppUrl() {
-  return (DEFAULT_WEBAPP_URL || '').trim().replace(/\s+/g, '');
-}
-      let fromStorage = '';
-      let fromSession = '';
-      let fromWindow = '';
-      try { fromStorage = localStorage.getItem(STORAGE_KEY_URL) || ''; } catch (_) {}
-      try { fromSession = sessionStorage.getItem(STORAGE_KEY_URL) || ''; } catch (_) {}
-      try {
-        if (window.name && window.name.indexOf('BSW_URL:') === 0) {
-          fromWindow = window.name.slice('BSW_URL:'.length);
-        }
-      } catch (_) {}
-      return (fromStorage || fromSession || fromWindow || DEFAULT_WEBAPP_URL || '').trim().replace(/\s+/g, '');
+      return (DEFAULT_WEBAPP_URL || '').trim().replace(/\s+/g, '');
     }
 
     function persistWebAppUrl(url) {
@@ -800,7 +788,6 @@
       try { sessionStorage.setItem(STORAGE_KEY_URL, clean); } catch (_) {}
       try { window.name = 'BSW_URL:' + clean; } catch (_) {}
     }
-
     window.addEventListener('DOMContentLoaded', () => {
       document.getElementById('entryPinInput').focus();
       loadSubmissions();
