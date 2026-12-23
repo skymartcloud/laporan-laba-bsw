@@ -778,7 +778,17 @@ let visibleReportRows = [];
     let pinVerifyTimer = null;
 
     function readPersistedWebAppUrl() {
-      return (DEFAULT_WEBAPP_URL || '').trim().replace(/\s+/g, '');
+      let fromStorage = '';
+      let fromSession = '';
+      let fromWindow = '';
+      try { fromStorage = localStorage.getItem(STORAGE_KEY_URL) || ''; } catch (_) {}
+      try { fromSession = sessionStorage.getItem(STORAGE_KEY_URL) || ''; } catch (_) {}
+      try {
+        if (window.name && window.name.indexOf('BSW_URL:') === 0) {
+          fromWindow = window.name.slice('BSW_URL:'.length);
+        }
+      } catch (_) {}
+      return (fromStorage || fromSession || fromWindow || DEFAULT_WEBAPP_URL || '').trim().replace(/\s+/g, '');
     }
 
     function persistWebAppUrl(url) {
