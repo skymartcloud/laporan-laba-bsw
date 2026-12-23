@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
   <title>Generator Laporan Laba Kotor &amp; Bersih BSW</title>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
@@ -757,7 +758,9 @@
   <script>
     const ENTRY_PIN = '248613';
     const DEFAULT_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbzJcMcLTZ9-9rHRu8vSqhGdYbgPg7Za60ONkV8Cg1rzZEoR5v1onGByj4CAT_skhgyrZA/exec';
-    const DEFAULT_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1uq44jhXS8dUg1Btj4DrMzZB7_DsucNjW6uUz0qlZW30/edit?gid=0#gid=0';
+    const DEFAULT_SHEET_URL_LK = 'https://docs.google.com/spreadsheets/d/1uq44jhXS8dUg1Btj4DrMzZB7_DsucNjW6uUz0qlZW30/edit?gid=0#gid=0';
+    const DEFAULT_SHEET_URL_LB = 'https://docs.google.com/spreadsheets/d/1uq44jhXS8dUg1Btj4DrMzZB7_DsucNjW6uUz0qlZW30/edit?gid=130938146#gid=130938146';
+    const DEFAULT_SHEET_URL_MB = 'https://docs.google.com/spreadsheets/d/1uq44jhXS8dUg1Btj4DrMzZB7_DsucNjW6uUz0qlZW30/edit?gid=1786414136#gid=1786414136';
     const ADMIN_PIN = '2486';
     const STORAGE_KEY_URL = 'bsw_gs_webapp_url';
     const STORAGE_KEY_SHEET_LK = 'bsw_sheet_url_lk';
@@ -825,12 +828,17 @@
       if (kind === 'mb') return 'sheetUrlMb';
       return 'sheetUrlLk';
     }
+    function getDefaultSheetUrl(kind) {
+      if (kind === 'lb') return DEFAULT_SHEET_URL_LB;
+      if (kind === 'mb') return DEFAULT_SHEET_URL_MB;
+      return DEFAULT_SHEET_URL_LK;
+    }
     function loadSheetTargetUrls() {
       ['lk', 'lb', 'mb'].forEach(kind => {
         const key = getSheetStorageKey(kind);
         let val = (localStorage.getItem(key) || '').trim();
         if (!val) {
-          val = DEFAULT_SHEET_URL;
+          val = getDefaultSheetUrl(kind);
           localStorage.setItem(key, val);
         }
         document.getElementById(getSheetInputId(kind)).value = val;
@@ -838,14 +846,14 @@
     }
     function saveSheetTargetUrl(kind, showNotice = false) {
       const input = document.getElementById(getSheetInputId(kind));
-      const val = (input.value || '').trim() || DEFAULT_SHEET_URL;
+      const val = (input.value || '').trim() || getDefaultSheetUrl(kind);
       input.value = val;
       localStorage.setItem(getSheetStorageKey(kind), val);
       if (showNotice) alert('URL Sheet tujuan berhasil disimpan.');
     }
     function getSheetTargetUrl(kind) {
       const input = document.getElementById(getSheetInputId(kind));
-      const val = ((input && input.value) || localStorage.getItem(getSheetStorageKey(kind)) || DEFAULT_SHEET_URL || '').trim();
+      const val = ((input && input.value) || localStorage.getItem(getSheetStorageKey(kind)) || getDefaultSheetUrl(kind) || '').trim();
       return val;
     }
 
