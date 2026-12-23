@@ -1049,7 +1049,10 @@ function getCleanSyncWebAppUrl() {
     async function syncCashFromSheet() {
       const cleanBase = getCleanSyncWebAppUrl();
       const statusEl = document.getElementById('syncStatus');
-      if (!cleanBase) { statusEl.innerHTML = '<span class="badge-err">URL Web App belum diisi. Klik ⚙ URL Web App.</span>'; return; }
+      if (!cleanBase || !/^https?:\/\//i.test(cleanBase)) {
+        statusEl.innerHTML = '<span class="badge-err">URL Sync Laporan Kasir belum valid (harus diawali https://). Klik ⚙ URL Web App.</span>';
+        return;
+      }
       const fetchUrl = cleanBase + (cleanBase.includes('?') ? '&' : '?') + 'action=getAllData&_t=' + Date.now();
       statusEl.textContent = 'Menarik data dari Laporan Kasir...';
       try {
