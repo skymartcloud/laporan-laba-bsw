@@ -821,12 +821,17 @@ function getCleanSyncWebAppUrl() {
       onMbScopeChange();
       renderMbReport();
 
-      const savedUrl = readPersistedWebAppUrl();
-      if (savedUrl) {
-        persistWebAppUrl(savedUrl);
+     const savedSaveUrl = readPersistedWebAppUrl();
+      if (savedSaveUrl) {
+        persistWebAppUrl(savedSaveUrl);
+      }
+
+      const savedSyncUrl = readSyncWebAppUrl();
+      if (savedSyncUrl) {
+        persistSyncWebAppUrl(savedSyncUrl);
         syncCashFromSheet();
       } else {
-        document.getElementById('syncStatus').innerHTML = '<span class="muted">URL Web App belum diatur. Klik <b>⚙ URL Web App</b> untuk mengisi.</span>';
+        document.getElementById('syncStatus').innerHTML = '<span class="muted">URL Sync Kasir belum diatur.</span>';
       }
       renderCashList();
     });
@@ -884,7 +889,7 @@ function getCleanSyncWebAppUrl() {
     }
 
     function openUrlModal() {
-      document.getElementById('modalWebAppUrl').value = readPersistedWebAppUrl();
+      document.getElementById('modalWebAppUrl').value = readSyncWebAppUrl();
       document.getElementById('urlModal').classList.remove('hidden');
       document.getElementById('modalWebAppUrl').focus();
     }
@@ -896,13 +901,13 @@ function getCleanSyncWebAppUrl() {
     function saveUrlAndSync() {
       const url = document.getElementById('modalWebAppUrl').value.trim().replace(/\s+/g, '');
       if (!url) return alert('Masukkan URL Web App dulu.');
-      persistWebAppUrl(url);
+      persistSyncWebAppUrl(url);
       closeModal('urlModal');
       syncCashFromSheet();
     }
-
+    
     function getCleanWebAppUrl() {
-      const baseUrl = readPersistedWebAppUrl();
+      const baseUrl = (DEFAULT_WEBAPP_URL || '').trim().replace(/\s+/g, '');
       if (!baseUrl) return '';
       return baseUrl
         .replace(/([?&])action=[^&]*/g, '')
