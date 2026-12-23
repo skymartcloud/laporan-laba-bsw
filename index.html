@@ -111,6 +111,8 @@
     .badge-err { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 12px; background: #fee2e2; color: #b91c1c; font-weight: 600; }
     .filter-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; padding: 14px; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 10px; margin-top: 12px; }
     .filter-bar > div { min-width: 170px; }
+    .target-url-box { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; padding: 12px 14px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; margin-top: 12px; }
+    .target-url-box > div { flex: 1; min-width: 260px; }
 
     .modal-backdrop { position: fixed; inset: 0; background: rgba(17,24,39,.55); display: flex; align-items: center; justify-content: center; z-index: 60; padding: 16px; }
     .modal-backdrop.hidden { display: none; }
@@ -292,6 +294,14 @@
         </div>
       </div>
 
+      <div class="target-url-box">
+        <div>
+          <label for="sheetUrlLk">URL Sheet Tujuan Penyimpanan (Laporan Laba Kotor)</label>
+          <input type="url" id="sheetUrlLk" placeholder="https://docs.google.com/spreadsheets/d/18q149r4zfPOVLfpQoYNhYtrFoofGKQGluoDpVOVa2iQ/edit" onchange="saveSheetTargetUrl('lk')" />
+        </div>
+        <button type="button" class="sm" onclick="saveSheetTargetUrl('lk', true)">Simpan URL</button>
+      </div>
+
       <div class="filter-bar">
         <div>
           <label>Mode Tampilan Laporan</label>
@@ -456,6 +466,14 @@
           <button type="button" onclick="copyLbTable()">Copy ke Google Sheets</button>
           <button type="button" class="primary" onclick="exportLbExcel()">Download Excel (.xlsx)</button>
         </div>
+      </div>
+
+      <div class="target-url-box">
+        <div>
+          <label for="sheetUrlLb">URL Sheet Tujuan Penyimpanan (Laporan Laba Bersih)</label>
+          <input type="url" id="sheetUrlLb" placeholder="https://docs.google.com/spreadsheets/d/18q149r4zfPOVLfpQoYNhYtrFoofGKQGluoDpVOVa2iQ/edit" onchange="saveSheetTargetUrl('lb')" />
+        </div>
+        <button type="button" class="sm" onclick="saveSheetTargetUrl('lb', true)">Simpan URL</button>
       </div>
 
       <div class="filter-bar">
@@ -643,6 +661,14 @@
         </div>
       </div>
 
+      <div class="target-url-box">
+        <div>
+          <label for="sheetUrlMb">URL Sheet Tujuan Penyimpanan (Mutasi Bank)</label>
+          <input type="url" id="sheetUrlMb" placeholder="https://docs.google.com/spreadsheets/d/18q149r4zfPOVLfpQoYNhYtrFoofGKQGluoDpVOVa2iQ/edit" onchange="saveSheetTargetUrl('mb')" />
+        </div>
+        <button type="button" class="sm" onclick="saveSheetTargetUrl('mb', true)">Simpan URL</button>
+      </div>
+
       <div class="filter-bar">
         <div>
           <label>Periode / Mode Tampilan</label>
@@ -690,7 +716,7 @@
 
       <div class="actions" style="justify-content:flex-end; margin-top:14px;">
         <span id="mbSaveSheetStatus" class="muted" style="margin-right:auto;"></span>
-        <button type="button" id="btnSaveMbSheet" class="blue" onclick="saveMbToSheet()">Simpan ke sheet</button>
+        <button type="button" id="btnSaveMbSheet" class="blue" onclick="saveMbToSheet()">Simpan ke Sheet</button>
       </div>
     </div>
   </div>
@@ -731,8 +757,12 @@
   <script>
     const ENTRY_PIN = '248613';
     const DEFAULT_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbzJcMcLTZ9-9rHRu8vSqhGdYbgPg7Za60ONkV8Cg1rzZEoR5v1onGByj4CAT_skhgyrZA/exec';
+    const DEFAULT_SHEET_URL = 'https://docs.google.com/spreadsheets/d/18q149r4zfPOVLfpQoYNhYtrFoofGKQGluoDpVOVa2iQ/edit';
     const ADMIN_PIN = '2486';
     const STORAGE_KEY_URL = 'bsw_gs_webapp_url';
+    const STORAGE_KEY_SHEET_LK = 'bsw_sheet_url_lk';
+    const STORAGE_KEY_SHEET_LB = 'bsw_sheet_url_lb';
+    const STORAGE_KEY_SHEET_MB = 'bsw_sheet_url_mb';
     const STORAGE_KEY_REPORTS = 'bsw_lk_submissions_v1';
     const STORAGE_KEY_LB = 'bsw_lb_submissions_v1';
     const STORAGE_KEY_MB = 'bsw_mb_submissions_v3';
@@ -765,6 +795,7 @@
     window.addEventListener('DOMContentLoaded', () => {
       document.getElementById('entryPinInput').focus();
       loadSubmissions();
+      loadSheetTargetUrls();
       ensureDefaultTransferRows();
       populateReportDateDropdown();
       populateLbDateDropdown();
@@ -783,6 +814,40 @@
       else document.getElementById('syncStatus').innerHTML = '<span class="muted">URL Web App belum diatur. Klik <b>⚙ URL Web App</b> untuk mengisi.</span>';
       renderCashList();
     });
+
+    function getSheetStorageKey(kind) {
+      if (kind === 'lb') return STORAGE_KEY_SHEET_LB;
+      if (kind === 'mb') return STORAGE_KEY_SHEET_MB;
+      return STORAGE_KEY_SHEET_LK;
+    }
+    function getSheetInputId(kind) {
+      if (kind === 'lb') return 'sheetUrlLb';
+      if (kind === 'mb') return 'sheetUrlMb';
+      return 'sheetUrlLk';
+    }
+    function loadSheetTargetUrls() {
+      ['lk', 'lb', 'mb'].forEach(kind => {
+        const key = getSheetStorageKey(kind);
+        let val = (localStorage.getItem(key) || '').trim();
+        if (!val) {
+          val = DEFAULT_SHEET_URL;
+          localStorage.setItem(key, val);
+        }
+        document.getElementById(getSheetInputId(kind)).value = val;
+      });
+    }
+    function saveSheetTargetUrl(kind, showNotice = false) {
+      const input = document.getElementById(getSheetInputId(kind));
+      const val = (input.value || '').trim() || DEFAULT_SHEET_URL;
+      input.value = val;
+      localStorage.setItem(getSheetStorageKey(kind), val);
+      if (showNotice) alert('URL Sheet tujuan berhasil disimpan.');
+    }
+    function getSheetTargetUrl(kind) {
+      const input = document.getElementById(getSheetInputId(kind));
+      const val = ((input && input.value) || localStorage.getItem(getSheetStorageKey(kind)) || DEFAULT_SHEET_URL || '').trim();
+      return val;
+    }
 
     function verifyEntryPin() {
       const val = document.getElementById('entryPinInput').value.trim();
@@ -1185,13 +1250,14 @@
         noPo: r['NO PO'] || '',
         saldoAkhir: r['SALDO AKHIR'] === '' ? '' : Number(r['SALDO AKHIR'])
       }));
+      const targetSheetUrl = getSheetTargetUrl('lk');
       clearFormForNextDay();
       switchTab('laporan');
 
       const lkStatusEl = document.getElementById('lkSaveSheetStatus');
       if (getCleanWebAppUrl() && rowsToSave.length) {
         lkStatusEl.textContent = 'Menyinkronkan otomatis ke Google Sheet...';
-        postToSheet({ action: 'saveLabaKotor', date: fmtDateDMY(trxDate), rows: rowsToSave })
+        postToSheet({ action: 'saveLabaKotor', sheetUrl: targetSheetUrl, date: fmtDateDMY(trxDate), rows: rowsToSave })
           .then(res => {
             if (res && res.ok === false && !res.skipped) throw new Error(res.error || 'Respons gagal');
             lkStatusEl.innerHTML = `<span class="badge-ok">✓ Tersinkron otomatis ke Sheet (${rowsToSave.length} baris LK)</span>`;
@@ -1215,8 +1281,10 @@
       }
       const scope = document.getElementById('reportViewScope').value;
       const sp = document.getElementById('reportSpecificDate').value;
+      const sheetUrl = getSheetTargetUrl('lk');
       const payload = {
         action: 'saveLabaKotor',
+        sheetUrl,
         date: (scope === 'by_date' && sp) ? fmtDateDMY(sp) : '',
         rows: visibleReportRows.map(r => ({
           tanggal: r.TANGGAL,
@@ -1286,13 +1354,14 @@
       const keteranganPengeluaran = document.getElementById('lbKeteranganPengeluaran').value.trim();
       const total = cashless + transferBri + cash - pengeluaranKas;
       const rowPayload = { tanggal: fmtDateDMY(date), cashless, transferBri, cash, pengeluaranKas, keteranganPengeluaran, total };
+      const sheetUrl = getSheetTargetUrl('lb');
       lbSubmissionsByDate[date] = { date, cashless, transferBri, cash, pengeluaranKas, keteranganPengeluaran, total };
       saveLbSubmissions(); populateLbDateDropdown(date); document.getElementById('lbViewScope').value = 'by_date'; onLbScopeChange(); renderLbHistoryTable(); clearLbForm(); switchTab('laporan-lb');
 
       const lbStatusEl = document.getElementById('lbSaveSheetStatus');
       if (getCleanWebAppUrl()) {
         lbStatusEl.textContent = 'Menyinkronkan otomatis ke Google Sheet...';
-        postToSheet({ action: 'saveLabaBersih', row: rowPayload })
+        postToSheet({ action: 'saveLabaBersih', sheetUrl, row: rowPayload })
           .then(res => {
             if (res && res.ok === false && !res.skipped) throw new Error(res.error || 'Respons gagal');
             lbStatusEl.innerHTML = `<span class="badge-ok">✓ Tersinkron otomatis ke Sheet (${fmtDateDMY(date)})</span>`;
@@ -1309,6 +1378,7 @@
         statusEl.innerHTML = '<span class="badge-err">URL Web App belum diatur. Klik ⚙ URL Web App di tab Input.</span>';
         return;
       }
+      const sheetUrl = getSheetTargetUrl('lb');
       btn.disabled = true;
       statusEl.textContent = 'Menyimpan laporan laba bersih ke Google Sheet...';
       try {
@@ -1316,6 +1386,7 @@
         for (const r of visibleLbRows) {
           const res = await postToSheet({
             action: 'saveLabaBersih',
+            sheetUrl,
             row: {
               tanggal: fmtDateDMY(r.date),
               cashless: Number(r.cashless || 0),
@@ -1719,8 +1790,10 @@
         statusEl.innerHTML = '<span class="badge-err">URL Web App belum diatur. Klik ⚙ URL Web App di tab Input.</span>';
         return;
       }
+      const sheetUrl = getSheetTargetUrl('mb');
       const payload = {
         action: 'saveMutasiBank',
+        sheetUrl,
         rows: visibleMbVerticalRows.map(r => ({
           tanggal: r.TANGGAL,
           jenisPembayaran: r['JENIS PEMBAYARAN'],
