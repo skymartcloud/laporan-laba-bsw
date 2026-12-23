@@ -1037,7 +1037,7 @@
       const fetchUrl = cleanBase + (cleanBase.includes('?') ? '&' : '?') + 'action=getAllData&_t=' + Date.now();
       statusEl.textContent = 'Menarik data dari Laporan Kasir...';
       try {
-        const res = await fetch(fetchUrl, { cache: 'no-store' });
+        const res = await fetch(fetchUrl);
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const text = await res.text();
         if (text.trim().startsWith('<!DOCTYPE') || text.trim().startsWith('<html')) throw new Error('Respons HTML. Cek deployment Apps Script.');
