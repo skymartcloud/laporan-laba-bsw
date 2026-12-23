@@ -774,7 +774,6 @@
       onMbScopeChange();
       renderMbReport();
 
-      // Hanya isi default jika localStorage benar-benar kosong (jangan timpa URL yang sudah disimpan user)
       let savedUrl = (localStorage.getItem(STORAGE_KEY_URL) || '').trim();
       if (!savedUrl && DEFAULT_WEBAPP_URL) {
         savedUrl = DEFAULT_WEBAPP_URL;
