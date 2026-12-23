@@ -821,11 +821,6 @@ function getCleanSyncWebAppUrl() {
       onMbScopeChange();
       renderMbReport();
 
-      const savedSaveUrl = (DEFAULT_WEBAPP_URL || '').trim().replace(/\s+/g, '');
-      if (savedSaveUrl) {
-      persistWebAppUrl(savedSaveUrl);
-      }
-
       const savedSyncUrl = readSyncWebAppUrl();
       if (savedSyncUrl) {
         persistSyncWebAppUrl(savedSyncUrl);
