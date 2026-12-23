@@ -737,7 +737,7 @@
 
   <script>
     const ENTRY_PIN = '248613';
-    const DEFAULT_WEBAPP_URL = '';
+    const DEFAULT_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbzJcMcLTZ9-9rHRu8vSqhGdYbgPg7Za60ONkV8Cg1rzZEoR5v1onGByj4CAT_skhgyrZA/exec';
     const ADMIN_PIN = '2486';
     const STORAGE_KEY_REPORTS = 'bsw_lk_submissions_v1';
     const STORAGE_KEY_LB = 'bsw_lb_submissions_v1';
@@ -780,6 +780,9 @@
       onMbScopeChange();
       renderMbReport();
 
+      if (DEFAULT_WEBAPP_URL) {
+        localStorage.setItem('bsw_gs_webapp_url', DEFAULT_WEBAPP_URL);
+      }
       const savedUrl = (localStorage.getItem('bsw_gs_webapp_url') || DEFAULT_WEBAPP_URL || '').trim();
       if (savedUrl) syncCashFromSheet();
       else document.getElementById('syncStatus').innerHTML = '<span class="muted">URL Web App belum diatur. Klik <b>⚙ URL Web App</b> untuk mengisi.</span>';
