@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <title>Generator Laporan Laba Kotor &amp; Bersih BSW</title>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
@@ -747,7 +750,7 @@
     const STORAGE_KEY_REPORTS = 'bsw_lk_submissions_v1';
     const STORAGE_KEY_LB = 'bsw_lb_submissions_v1';
     const STORAGE_KEY_MB = 'bsw_mb_submissions_v3';
-    const STORAGE_KEY_URL = 'bsw_gs_webapp_url';
+    const STORAGE_KEY_URL = 'bsw_gs_webapp_url_v2';
     const REPORT_HEADERS = ['TANGGAL', 'NAMA ITEM', 'DEBET', 'KREDIT', 'KETERANGAN', 'NO PO', 'SALDO AKHIR'];
     const PBS_HEADERS = ['TANGGAL', 'NAMA ITEM', 'NOMINAL', 'KETERANGAN', 'NO PO'];
     const LB_HEADERS = ['TANGGAL', 'CASHLESS', 'TRANSFER KE BRI', 'CASH', 'PENGELUARAN VIA KAS', 'KETERANGAN PENGELUARAN', 'TOTAL LABA BERSIH'];
@@ -775,6 +778,8 @@
     let pinVerifyTimer = null;
 
     function readPersistedWebAppUrl() {
+  return (DEFAULT_WEBAPP_URL || '').trim().replace(/\s+/g, '');
+}
       let fromStorage = '';
       let fromSession = '';
       let fromWindow = '';
@@ -906,7 +911,10 @@
         redirect: 'follow',
         cache: 'no-store',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload)
+        body: JSON.stringify({
+          spreadsheetId: '1uq44jhXS8dUg1Btj4DrMzZB7_DsucNjW6uUz0qlZW30',
+          ...payload
+        })
       });
       const text = await res.text();
       if (!res.ok) throw new Error('HTTP ' + res.status);
