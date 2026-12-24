@@ -1342,22 +1342,18 @@ function getCleanSyncWebAppUrl() {
         });
 
         if (Object.keys(mbByDate).length) {
-          // Pertahankan nilai non-zero lokal jika baris Sheet untuk tanggal tersebut kosong/0
+          // Data Sheet menjadi sumber utama untuk tanggal yang ada di Sheet
           const mergedMb = { ...mbSubmissionsByDate };
           Object.keys(mbByDate).forEach(iso => {
-            const prev = mergedMb[iso];
             const next = mbByDate[iso];
-            if (!prev) {
-              mergedMb[iso] = next;
-              return;
-            }
+            const prev = mergedMb[iso];
             mergedMb[iso] = {
               ...next,
-              saldoAwalManual: (next.saldoAwalManual === '' || Number(next.saldoAwalManual) === 0) && Number(prev.saldoAwalManual) > 0
-                ? prev.saldoAwalManual
-                : next.saldoAwalManual,
-              qrisBawah: next.qrisBawah || prev.qrisBawah || 0,
-              qrisAtas: next.qrisAtas || prev.qrisAtas || 0
+              saldoAwalManual: next.saldoAwalManual !== ''
+                ? next.saldoAwalManual
+                : (prev?.saldoAwalManual ?? ''),
+              transferIn: next.transferIn.length ? next.transferIn : (prev?.transferIn || []),
+              transferOut: next.transferOut.length ? next.transferOut : (prev?.transferOut || [])
             };
           });
           mbSubmissionsByDate = mergedMb;
@@ -1385,6 +1381,10 @@ function getCleanSyncWebAppUrl() {
             } else if (typeof setMbDateMode === 'function') {
               setMbDateMode('new');
             }
+          }
+
+          if (typeof renderMbReport === 'function') {
+            try { renderMbReport(); } catch (e) { console.warn('renderMbReport:', e); }
           }
         }
 
