@@ -820,6 +820,8 @@ function getCleanSyncWebAppUrl() {
       renderLbHistoryTable();
       onMbScopeChange();
       renderMbReport();
+      loadReportsFromSheet();
+    });
 
       const savedSyncUrl = readSyncWebAppUrl();
       if (savedSyncUrl) {
@@ -1114,6 +1116,129 @@ function getCleanSyncWebAppUrl() {
       }
     }
 
+    let sheetMutasiBankRows = [];
+
+    function parseSheetDateToIso(val) {
+      if (!val) return '';
+      if (val instanceof Date && !isNaN(val)) {
+        return `${val.getFullYear()}-${String(val.getMonth() + 1).padStart(2, '0')}-${String(val.getDate()).padStart(2, '0')}`;
+      }
+      const s = String(val).trim();
+      const m1 = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (m1) return `${m1[3]}-${m1[2].padStart(2, '0')}-${m1[1].padStart(2, '0')}`;
+      return parseExcelDate(s);
+    }
+
+    async function loadReportsFromSheet() {
+      const cleanBase = getCleanWebAppUrl();
+      if (!cleanBase) return;
+      const url = cleanBase + (cleanBase.includes('?') ? '&' : '?') + 'action=getReports&_t=' + Date.now();
+      try {
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) return;
+        const text = await res.text();
+        if (text.trim().startsWith('<!DOCTYPE') || text.trim().startsWith('<html')) return;
+        const json = JSON.parse(text);
+        if (!json || !json.ok || !json.reports) return;
+
+        // 1. LABA KOTOR
+        const lkRows = Array.isArray(json.reports.labaKotor) ? json.reports.labaKotor : [];
+        const lkByDate = {};
+        lkRows.forEach(r => {
+          const iso = parseSheetDateToIso(r['TANGGAL']);
+          if (!iso) return;
+          if (!lkByDate[iso]) {
+            lkByDate[iso] = {
+              trxDate: iso, saldoDate: iso, saldoAmount: 0, purchaseOverrideDate: iso,
+              cashEntries: [], rawPurchaseRows: [], rawReturRows: [], rawPbsCbsRows: [], skippedUnpaidCount: 0
+            };
+          }
+          const nama = String(r['NAMA ITEM'] || '').trim().toUpperCase();
+          const debet = parseCommaNumber(r['DEBET']);
+          const kredit = parseCommaNumber(r['KREDIT']);
+          const ket = String(r['KETERANGAN'] || '');
+          const noPo = String(r['NO PO'] || '');
+          if (nama === 'SALDO BULAN SEBELUM') lkByDate[iso].saldoAmount += debet;
+          else if (nama === 'CASH LABA KOTOR BSW') lkByDate[iso].cashEntries.push({ date: iso, amount: debet });
+          else if (nama === 'DEBIT RETUR') lkByDate[iso].rawReturRows.push({ origDate: iso, amount: debet, po: noPo, notes: ket });
+          else if (nama === 'PURCHASE ITEM') lkByDate[iso].rawPurchaseRows.push({ origDate: iso, amount: kredit, po: noPo, notes: ket });
+        });
+        if (Object.keys(lkByDate).length) {
+          submissionsByDate = { ...lkByDate, ...submissionsByDate };
+          saveSubmissions();
+          populateReportDateDropdown();
+          rebuildTablesFromHistory();
+        }
+
+        // 2. SALES PBS/CBS
+        const pbsRows = Array.isArray(json.reports.pbsCbs) ? json.reports.pbsCbs : [];
+        if (pbsRows.length && !visiblePbsRows.length) {
+          visiblePbsRows = pbsRows.map(r => ({
+            isoDate: parseSheetDateToIso(r['TANGGAL']),
+            TANGGAL: fmtDateDMY(parseSheetDateToIso(r['TANGGAL'])) || String(r['TANGGAL'] || ''),
+            'NAMA ITEM': String(r['NAMA ITEM'] || 'SALES PBS/CBS'),
+            NOMINAL: parseCommaNumber(r['NOMINAL']),
+            KETERANGAN: String(r['KETERANGAN'] || ''),
+            'NO PO': String(r['NO PO'] || '')
+          }));
+          renderPbsTable();
+        }
+
+        // 3. LABA BERSIH VERSI KASIR
+        const lbRows = Array.isArray(json.reports.labaBersih) ? json.reports.labaBersih : [];
+        const lbByDate = {};
+        lbRows.forEach(r => {
+          const iso = parseSheetDateToIso(r['TANGGAL']);
+          if (!iso) return;
+          lbByDate[iso] = {
+            date: iso,
+            cashless: parseCommaNumber(r['CASHLESS']),
+            transferBri: parseCommaNumber(r['TRANSFER KE BRI']),
+            cash: parseCommaNumber(r['CASH']),
+            pengeluaranKas: parseCommaNumber(r['PENGELUARAN VIA KAS']),
+            keteranganPengeluaran: String(r['KETERANGAN PENGELUARAN'] || ''),
+            total: parseCommaNumber(r['TOTAL LABA BERSIH'])
+          };
+        });
+        if (Object.keys(lbByDate).length) {
+          lbSubmissionsByDate = { ...lbByDate, ...lbSubmissionsByDate };
+          saveLbSubmissions();
+          populateLbDateDropdown();
+          renderLbHistoryTable();
+        }
+
+        // 4. MUTASI BANK
+        const mbRows = Array.isArray(json.reports.mutasiBank) ? json.reports.mutasiBank : [];
+        sheetMutasiBankRows = mbRows.map(r => ({
+          isoDate: parseSheetDateToIso(r['TANGGAL']),
+          TANGGAL: String(r['TANGGAL'] || ''),
+          'JENIS PEMBAYARAN': String(r['JENIS PEMBAYARAN'] || ''),
+          'SUMBER DANA': String(r['SUMBER DANA'] || ''),
+          DEBET: r['DEBET'] === '' ? '' : parseCommaNumber(r['DEBET']),
+          KREDIT: r['KREDIT'] === '' ? '' : parseCommaNumber(r['KREDIT']),
+          SALDO: r['SALDO'] === '' ? '' : parseCommaNumber(r['SALDO']),
+          NOTES: String(r['NOTES'] || ''),
+          cls: String(r['SUMBER DANA'] || '').toUpperCase().includes('SALDO AKHIR') ? 'mb-saldo' : '',
+          alignClass: 'align-left'
+        }));
+        if (!Object.keys(mbSubmissionsByDate).length && sheetMutasiBankRows.length) {
+          visibleMbVerticalRows = sheetMutasiBankRows;
+          document.getElementById('mbVerticalBody').innerHTML = visibleMbVerticalRows.map(r => `
+            <tr class="${r.cls}">
+              <td>${r.TANGGAL}</td>
+              <td>${r['JENIS PEMBAYARAN']}</td>
+              <td class="${r.alignClass}">${r['SUMBER DANA']}</td>
+              <td class="num">${fmtNumOrBlank(r.DEBET)}</td>
+              <td class="num">${fmtNumOrBlank(r.KREDIT)}</td>
+              <td class="num">${fmtNumOrBlank(r.SALDO)}</td>
+              <td>${r.NOTES}</td>
+            </tr>
+          `).join('');
+          document.getElementById('mbSummaryInfo').textContent = `${visibleMbVerticalRows.length} baris dimuat dari Google Sheet`;
+        }
+      } catch (_) {}
+    }
+    
     // --- LABA KOTOR ---
     function onTrxDateChange() {
       const date = document.getElementById('trxDate').value;
