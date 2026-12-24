@@ -820,8 +820,6 @@ function getCleanSyncWebAppUrl() {
       renderLbHistoryTable();
       onMbScopeChange();
       renderMbReport();
-      loadReportsFromSheet();
-    });
 
       const savedSyncUrl = readSyncWebAppUrl();
       if (savedSyncUrl) {
@@ -831,6 +829,7 @@ function getCleanSyncWebAppUrl() {
         document.getElementById('syncStatus').innerHTML = '<span class="muted">URL Sync Kasir belum diatur.</span>';
       }
       renderCashList();
+      loadReportsFromSheet();
     });
 
     function verifyEntryPin() {
