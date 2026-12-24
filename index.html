@@ -1212,7 +1212,12 @@ function getCleanSyncWebAppUrl() {
         }
 
         // 4. MUTASI BANK
-        const mbRows = Array.isArray(json.reports.mutasiBank) ? json.reports.mutasiBank : [];
+        const reportsObj = json.reports || {};
+        const mbRows = Array.isArray(reportsObj.mutasiBank)
+          ? reportsObj.mutasiBank
+          : Array.isArray(reportsObj.mutasi_bank)
+            ? reportsObj.mutasi_bank
+            : [];
         const mbByDate = {};
         mbRows.forEach(r => {
           const iso = parseSheetDateToIso(r['TANGGAL']);
