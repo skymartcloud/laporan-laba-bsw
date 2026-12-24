@@ -1307,9 +1307,19 @@ function getCleanSyncWebAppUrl() {
           const kredit = rawKredit === '' || rawKredit === undefined || rawKredit === null ? 0 : parseCommaNumber(rawKredit);
           const saldo = rawSaldo === '' || rawSaldo === undefined || rawSaldo === null ? '' : parseCommaNumber(rawSaldo);
 
+          // Abaikan baris rekap/ringkasan agar tidak masuk ke transferIn/transferOut
+          const isSummaryRow =
+            sumberUp.startsWith('TOTAL ') ||
+            sumberUp === 'SALDO AKHIR' ||
+            sumberUp.startsWith('ADM ');
+
+          if (isSummaryRow) return;
+
           const isQrisRow = jenis.includes('QRIS') || sumberUp.includes('QRIS');
           const isQrisBawah = sumberUp.includes('BAWAH') || sumberUp.includes('< 100') || sumberUp.includes('<100');
           const isQrisAtas = sumberUp.includes('ATAS') || sumberUp.includes('> 100') || sumberUp.includes('>100');
+          const isDebitRow = jenis.includes('DEBIT');
+          const isKkRow = jenis.includes('KARTU KREDIT') || jenis.includes('CREDIT CARD') || /\bKK\b/.test(jenis);
 
           if (sumberUp.includes('SALDO AWAL')) {
             const valSaldoAwal = saldo !== '' ? saldo : (debet > 0 ? debet : '');
@@ -1320,13 +1330,13 @@ function getCleanSyncWebAppUrl() {
             mbByDate[iso].qrisBawah += debet;
           } else if (isQrisRow && isQrisAtas) {
             mbByDate[iso].qrisAtas += debet;
-          } else if (jenis.includes('DEBIT') && sumberUp.includes('BRI')) {
+          } else if (isDebitRow && sumberUp.includes('BRI')) {
             mbByDate[iso].debitBri += debet;
-          } else if (jenis.includes('DEBIT')) {
+          } else if (isDebitRow) {
             mbByDate[iso].debitLain += debet;
-          } else if ((jenis.includes('KARTU KREDIT') || jenis.includes('KK')) && sumberUp.includes('BRI')) {
+          } else if (isKkRow && sumberUp.includes('BRI')) {
             mbByDate[iso].kkBri += debet;
-          } else if (jenis.includes('KARTU KREDIT') || jenis.includes('KK')) {
+          } else if (isKkRow) {
             mbByDate[iso].kkLain += debet;
           } else if (sumberUp.includes('ADM') || jenis.includes('ADM')) {
             mbByDate[iso].admBank += kredit;
@@ -1334,9 +1344,9 @@ function getCleanSyncWebAppUrl() {
             mbByDate[iso].bungaBank += debet;
           } else if (sumberUp.includes('PENYESUAIAN') || jenis.includes('PENYESUAIAN')) {
             mbByDate[iso].penyesuaian += (debet - kredit);
-          } else if (debet > 0) {
+          } else if (jenis.includes('TRANSFER') && debet > 0) {
             mbByDate[iso].transferIn.push({ sumber: sumber || jenis, nominal: debet, notes });
-          } else if (kredit > 0) {
+          } else if (jenis.includes('TRANSFER') && kredit > 0) {
             mbByDate[iso].transferOut.push({ sumber: sumber || jenis, nominal: kredit, notes });
           }
         });
