@@ -1249,6 +1249,13 @@ function getCleanSyncWebAppUrl() {
           return '';
         };
 
+        const normalizeMbNotes = (row, sumber, jenis) => {
+          const rawNotes = String(
+            row['NOTES'] ?? row.notes ?? row['KETERANGAN'] ?? row.keterangan ?? row.catatan ?? ''
+          ).trim();
+          return rawNotes || String(sumber || jenis || '').trim();
+        };
+
         if (mbRows.length) {
           sheetMutasiBankRows = mbRows.map(r => ({
             isoDate: parseAnyMbDateLocal(r),
@@ -1258,7 +1265,7 @@ function getCleanSyncWebAppUrl() {
             DEBET: r['DEBET'] === '' ? '' : parseCommaNumber(r['DEBET']),
             KREDIT: r['KREDIT'] === '' ? '' : parseCommaNumber(r['KREDIT']),
             SALDO: r['SALDO'] === '' ? '' : parseCommaNumber(r['SALDO']),
-            NOTES: String(r['NOTES'] || ''),
+            NOTES: String(r['NOTES'] ?? r.notes ?? ''),
             cls: String(r['SUMBER DANA'] || '').toUpperCase().includes('SALDO AKHIR') ? 'mb-saldo' : '',
             alignClass: 'align-left'
           }));
@@ -1281,6 +1288,7 @@ function getCleanSyncWebAppUrl() {
             mbByDate[iso] = {
               date: iso,
               saldoAwalManual: '',
+              saldoAwal: '',
               qrisBawah: 0,
               qrisAtas: 0,
               debitBri: 0,
@@ -1299,7 +1307,7 @@ function getCleanSyncWebAppUrl() {
           const jenis = String(r['JENIS PEMBAYARAN'] ?? r.jenisPembayaran ?? '').trim().toUpperCase();
           const sumber = String(r['SUMBER DANA'] ?? r.sumberDana ?? '').trim();
           const sumberUp = sumber.toUpperCase();
-          const notes = String(r['NOTES'] ?? r.notes ?? '').trim();
+          const notes = normalizeMbNotes(r, sumber, jenis);
 
           if (jenis) currentSection = jenis;
 
@@ -1317,8 +1325,11 @@ function getCleanSyncWebAppUrl() {
           }
 
           if (sumberUp === 'SALDO AWAL') {
-            const valSaldoAwal = saldo !== '' && Number(saldo) !== 0 ? Number(saldo) : (debet > 0 ? debet : '');
-            if (valSaldoAwal !== '') mbByDate[iso].saldoAwalManual = valSaldoAwal;
+            const valSaldoAwal = saldo !== '' && Number(saldo) !== 0 ? Number(saldo) : (debet > 0 ? Number(debet) : '');
+            if (valSaldoAwal !== '') {
+              mbByDate[iso].saldoAwalManual = valSaldoAwal;
+              mbByDate[iso].saldoAwal = valSaldoAwal;
+            }
           } else if (sumberUp.includes('QRIS') && (sumberUp.includes('< 100') || sumberUp.includes('<100') || sumberUp.includes('BAWAH'))) {
             mbByDate[iso].qrisBawah += debet;
           } else if (sumberUp.includes('QRIS') && (sumberUp.includes('> 100') || sumberUp.includes('>100') || sumberUp.includes('ATAS'))) {
@@ -1336,9 +1347,9 @@ function getCleanSyncWebAppUrl() {
           } else if (sumberUp.includes('PENYESUAIAN') || jenis.includes('PENYESUAIAN')) {
             mbByDate[iso].penyesuaian += (debet - kredit);
           } else if (jenis.includes('TRANSFER') && debet > 0) {
-            mbByDate[iso].transferIn.push({ sumber: sumber || jenis, nominal: debet, notes });
+            mbByDate[iso].transferIn.push({ sumber: sumber || jenis, nominal: debet, notes, keterangan: notes });
           } else if (jenis.includes('TRANSFER') && kredit > 0) {
-            mbByDate[iso].transferOut.push({ sumber: sumber || jenis, nominal: kredit, notes });
+            mbByDate[iso].transferOut.push({ sumber: sumber || jenis, nominal: kredit, notes, keterangan: notes });
           }
         });
 
@@ -1375,6 +1386,7 @@ function getCleanSyncWebAppUrl() {
             try { renderMbReport(); } catch (e) { console.warn('renderMbReport:', e); }
           }
         }
+
         if (!Object.keys(mbSubmissionsByDate).length && sheetMutasiBankRows.length) {
           visibleMbVerticalRows = sheetMutasiBankRows;
           document.getElementById('mbVerticalBody').innerHTML = visibleMbVerticalRows.map(r => `
