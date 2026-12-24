@@ -1238,7 +1238,8 @@ function getCleanSyncWebAppUrl() {
         const mbByDate = {};
 
         sourceMbRows.forEach(r => {
-          const iso = r.isoDate || parseSheetDateToIso(r['TANGGAL']);
+          const rawDate = r['TANGGAL'] ?? r.tanggal ?? r.date ?? '';
+          const iso = r.isoDate || parseSheetDateToIso(rawDate);
           if (!iso) return;
 
           if (!mbByDate[iso]) {
@@ -1259,14 +1260,14 @@ function getCleanSyncWebAppUrl() {
             };
           }
 
-          const jenis = String(r['JENIS PEMBAYARAN'] || r.jenisPembayaran || '').trim().toUpperCase();
-          const sumber = String(r['SUMBER DANA'] || r.sumberDana || '').trim();
+          const jenis = String(r['JENIS PEMBAYARAN'] ?? r.jenisPembayaran ?? '').trim().toUpperCase();
+          const sumber = String(r['SUMBER DANA'] ?? r.sumberDana ?? '').trim();
           const sumberUp = sumber.toUpperCase();
-          const notes = String(r['NOTES'] || r.notes || '').trim();
+          const notes = String(r['NOTES'] ?? r.notes ?? '').trim();
 
-          const rawDebet = r['DEBET'] !== undefined ? r['DEBET'] : r.debet;
-          const rawKredit = r['KREDIT'] !== undefined ? r['KREDIT'] : r.kredit;
-          const rawSaldo = r['SALDO'] !== undefined ? r['SALDO'] : r.saldo;
+          const rawDebet = r['DEBET'] ?? r.debet ?? '';
+          const rawKredit = r['KREDIT'] ?? r.kredit ?? '';
+          const rawSaldo = r['SALDO'] ?? r.saldo ?? '';
 
           const debet = rawDebet === '' || rawDebet === undefined || rawDebet === null ? 0 : parseCommaNumber(rawDebet);
           const kredit = rawKredit === '' || rawKredit === undefined || rawKredit === null ? 0 : parseCommaNumber(rawKredit);
@@ -1300,18 +1301,33 @@ function getCleanSyncWebAppUrl() {
         });
 
         if (Object.keys(mbByDate).length) {
-          mbSubmissionsByDate = { ...mbByDate, ...mbSubmissionsByDate };
+          // Jika data datang dari Sheet (mbRows.length > 0), utamakan data Sheet agar update dari komputer lain menimpa cache lama
+          mbSubmissionsByDate = mbRows.length
+            ? { ...mbSubmissionsByDate, ...mbByDate }
+            : { ...mbByDate, ...mbSubmissionsByDate };
+
+          if (typeof saveMbSubmissions === 'function') {
+            try { saveMbSubmissions(); } catch (_) {}
+          }
+
           if (typeof populateMbDateDropdown === 'function') {
             try { populateMbDateDropdown(); } catch (e) { console.warn('populateMbDateDropdown:', e); }
           }
+
           const activeMbDate = document.getElementById('mbDate')?.value;
-          if (activeMbDate && mbSubmissionsByDate[activeMbDate]) {
-            try {
-              onMbDateChange();
-            } catch (e) {
-              console.warn('onMbDateChange:', e);
-              document.getElementById('mbDateModeBar')?.classList.remove('hidden');
-              if (typeof setMbDateMode === 'function') setMbDateMode('review');
+          if (activeMbDate) {
+            if (mbSubmissionsByDate[activeMbDate]) {
+              try {
+                if (typeof fillMbForm === 'function') fillMbForm(mbSubmissionsByDate[activeMbDate]);
+                if (typeof setMbDateMode === 'function') setMbDateMode('review');
+                document.getElementById('mbDateModeBar')?.classList.remove('hidden');
+              } catch (e) {
+                console.warn('MB review lock error:', e);
+                document.getElementById('mbDateModeBar')?.classList.remove('hidden');
+                if (typeof setMbDateMode === 'function') setMbDateMode('review');
+              }
+            } else if (typeof setMbDateMode === 'function') {
+              setMbDateMode('new');
             }
           }
         }
