@@ -1143,27 +1143,32 @@ function getCleanSyncWebAppUrl() {
         // 1. LABA KOTOR
         const lkRows = Array.isArray(json.reports.labaKotor) ? json.reports.labaKotor : [];
         const lkByDate = {};
+        const seenLkRows = new Set();
         lkRows.forEach(r => {
           const iso = parseSheetDateToIso(r['TANGGAL']);
           if (!iso) return;
+          const nama = String(r['NAMA ITEM'] || '').trim().toUpperCase();
+          const debet = parseCommaNumber(r['DEBET']);
+          const kredit = parseCommaNumber(r['KREDIT']);
+          const ket = String(r['KETERANGAN'] || '').trim();
+          const noPo = String(r['NO PO'] || '').trim();
+          const rowKey = `${iso}|${nama}|${debet}|${kredit}|${noPo}|${ket}`;
+          if (seenLkRows.has(rowKey)) return;
+          seenLkRows.add(rowKey);
+
           if (!lkByDate[iso]) {
             lkByDate[iso] = {
               trxDate: iso, saldoDate: iso, saldoAmount: 0, purchaseOverrideDate: iso,
               cashEntries: [], rawPurchaseRows: [], rawReturRows: [], rawPbsCbsRows: [], skippedUnpaidCount: 0
             };
           }
-          const nama = String(r['NAMA ITEM'] || '').trim().toUpperCase();
-          const debet = parseCommaNumber(r['DEBET']);
-          const kredit = parseCommaNumber(r['KREDIT']);
-          const ket = String(r['KETERANGAN'] || '');
-          const noPo = String(r['NO PO'] || '');
           if (nama === 'SALDO BULAN SEBELUM') lkByDate[iso].saldoAmount += debet;
           else if (nama === 'CASH LABA KOTOR BSW') lkByDate[iso].cashEntries.push({ date: iso, amount: debet });
           else if (nama === 'DEBIT RETUR') lkByDate[iso].rawReturRows.push({ origDate: iso, amount: debet, po: noPo, notes: ket });
           else if (nama === 'PURCHASE ITEM') lkByDate[iso].rawPurchaseRows.push({ origDate: iso, amount: kredit, po: noPo, notes: ket });
         });
         if (Object.keys(lkByDate).length) {
-          submissionsByDate = { ...lkByDate, ...submissionsByDate };
+          submissionsByDate = { ...submissionsByDate, ...lkByDate };
           saveSubmissions();
           populateReportDateDropdown();
           rebuildTablesFromHistory();
