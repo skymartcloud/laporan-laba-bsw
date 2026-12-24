@@ -1219,9 +1219,39 @@ function getCleanSyncWebAppUrl() {
             ? reportsObj.mutasi_bank
             : [];
 
+        const indoMonthsMb = {
+          januari: '01', februari: '02', maret: '03', april: '04',
+          mei: '05', juni: '06', juli: '07', agustus: '08',
+          september: '09', oktober: '10', november: '11', desember: '12',
+          jan: '01', feb: '02', mar: '03', apr: '04',
+          jun: '06', jul: '07', agu: '08', ags: '08',
+          sep: '09', okt: '10', nov: '11', des: '12'
+        };
+
+        const parseAnyMbDateLocal = (row) => {
+          if (!row) return '';
+          if (row.isoDate && /^\d{4}-\d{2}-\d{2}$/.test(String(row.isoDate).trim())) {
+            return String(row.isoDate).trim();
+          }
+          const raw = row['TANGGAL'] ?? row.tanggal ?? row.date ?? row.Tanggal ?? '';
+          if (typeof parseSheetDateToIso === 'function') {
+            const iso = parseSheetDateToIso(raw);
+            if (iso && /^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+          }
+          const s = String(raw).trim();
+          if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+          const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+          if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
+          const indo = s.toLowerCase().match(/^(\d{1,2})\s+([a-z]+)\s+(\d{4})$/);
+          if (indo && indoMonthsMb[indo[2]]) {
+            return `${indo[3]}-${indoMonthsMb[indo[2]]}-${indo[1].padStart(2, '0')}`;
+          }
+          return '';
+        };
+
         if (mbRows.length) {
           sheetMutasiBankRows = mbRows.map(r => ({
-            isoDate: parseSheetDateToIso(r['TANGGAL']),
+            isoDate: parseAnyMbDateLocal(r),
             TANGGAL: String(r['TANGGAL'] || ''),
             'JENIS PEMBAYARAN': String(r['JENIS PEMBAYARAN'] || ''),
             'SUMBER DANA': String(r['SUMBER DANA'] || ''),
@@ -1232,14 +1262,18 @@ function getCleanSyncWebAppUrl() {
             cls: String(r['SUMBER DANA'] || '').toUpperCase().includes('SALDO AKHIR') ? 'mb-saldo' : '',
             alignClass: 'align-left'
           }));
+        } else if (Array.isArray(sheetMutasiBankRows) && sheetMutasiBankRows.length) {
+          sheetMutasiBankRows = sheetMutasiBankRows.map(r => ({
+            ...r,
+            isoDate: parseAnyMbDateLocal(r)
+          }));
         }
 
         const sourceMbRows = mbRows.length ? mbRows : (Array.isArray(sheetMutasiBankRows) ? sheetMutasiBankRows : []);
         const mbByDate = {};
 
         sourceMbRows.forEach(r => {
-          const rawDate = r['TANGGAL'] ?? r.tanggal ?? r.date ?? '';
-          const iso = r.isoDate || parseSheetDateToIso(rawDate);
+          const iso = parseAnyMbDateLocal(r);
           if (!iso) return;
 
           if (!mbByDate[iso]) {
@@ -1273,8 +1307,9 @@ function getCleanSyncWebAppUrl() {
           const kredit = rawKredit === '' || rawKredit === undefined || rawKredit === null ? 0 : parseCommaNumber(rawKredit);
           const saldo = rawSaldo === '' || rawSaldo === undefined || rawSaldo === null ? '' : parseCommaNumber(rawSaldo);
 
-          if (sumberUp.includes('SALDO AWAL') && saldo !== '') {
-            mbByDate[iso].saldoAwalManual = saldo;
+          if (sumberUp.includes('SALDO AWAL')) {
+            if (saldo !== '') mbByDate[iso].saldoAwalManual = saldo;
+            else if (debet > 0) mbByDate[iso].saldoAwalManual = debet;
           } else if (jenis.includes('QRIS') && sumberUp.includes('BAWAH')) {
             mbByDate[iso].qrisBawah += debet;
           } else if (jenis.includes('QRIS') && sumberUp.includes('ATAS')) {
