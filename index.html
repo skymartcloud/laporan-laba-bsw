@@ -1353,6 +1353,40 @@ function getCleanSyncWebAppUrl() {
           }
         });
 
+        // Carry-over otomatis: isi SALDO AWAL tanggal yang kosong dari SALDO AKHIR tanggal sebelumnya
+        const sortedMbDates = Object.keys(mbByDate).sort();
+        let prevClosingSaldo = null;
+
+        sortedMbDates.forEach(iso => {
+          const d = mbByDate[iso];
+          const hasManualSaldo = d.saldoAwalManual !== '' && Number(d.saldoAwalManual) !== 0;
+
+          if (!hasManualSaldo && prevClosingSaldo !== null) {
+            d.saldoAwalManual = prevClosingSaldo;
+            d.saldoAwal = prevClosingSaldo;
+          }
+
+          const startSaldo = Number(d.saldoAwalManual || d.saldoAwal || 0) || 0;
+          const totalIn =
+            Number(d.qrisBawah || 0) +
+            Number(d.qrisAtas || 0) +
+            Number(d.debitBri || 0) +
+            Number(d.debitLain || 0) +
+            Number(d.kkBri || 0) +
+            Number(d.kkLain || 0) +
+            Number(d.bungaBank || 0) +
+            Number(d.penyesuaian || 0) +
+            (Array.isArray(d.transferIn) ? d.transferIn.reduce((s, x) => s + (Number(x.nominal) || 0), 0) : 0);
+
+          const totalOut =
+            Number(d.admBank || 0) +
+            (Array.isArray(d.transferOut) ? d.transferOut.reduce((s, x) => s + (Number(x.nominal) || 0), 0) : 0);
+
+          if (hasManualSaldo || prevClosingSaldo !== null || totalIn > 0 || totalOut > 0) {
+            prevClosingSaldo = startSaldo + totalIn - totalOut;
+          }
+        });
+
         if (Object.keys(mbByDate).length) {
           // Utamakan data asli dari Sheet (termasuk transferIn/Out kosong untuk tanggal tanpa transfer)
           mbSubmissionsByDate = { ...mbSubmissionsByDate, ...mbByDate };
