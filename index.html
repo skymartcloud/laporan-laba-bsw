@@ -1271,8 +1271,9 @@ function getCleanSyncWebAppUrl() {
 
         const sourceMbRows = mbRows.length ? mbRows : (Array.isArray(sheetMutasiBankRows) ? sheetMutasiBankRows : []);
         const mbByDate = {};
+        let currentSection = '';
 
-       sourceMbRows.forEach(r => {
+        sourceMbRows.forEach(r => {
           const iso = parseAnyMbDateLocal(r);
           if (!iso) return;
 
@@ -1292,12 +1293,15 @@ function getCleanSyncWebAppUrl() {
               bungaBank: 0,
               penyesuaian: 0
             };
+            currentSection = '';
           }
 
           const jenis = String(r['JENIS PEMBAYARAN'] ?? r.jenisPembayaran ?? '').trim().toUpperCase();
           const sumber = String(r['SUMBER DANA'] ?? r.sumberDana ?? '').trim();
           const sumberUp = sumber.toUpperCase();
           const notes = String(r['NOTES'] ?? r.notes ?? '').trim();
+
+          if (jenis) currentSection = jenis;
 
           const rawDebet = r['DEBET'] ?? r.debet ?? '';
           const rawKredit = r['KREDIT'] ?? r.kredit ?? '';
@@ -1307,39 +1311,26 @@ function getCleanSyncWebAppUrl() {
           const kredit = rawKredit === '' || rawKredit === undefined || rawKredit === null ? 0 : parseCommaNumber(rawKredit);
           const saldo = rawSaldo === '' || rawSaldo === undefined || rawSaldo === null ? '' : parseCommaNumber(rawSaldo);
 
-          // Abaikan baris rekap/ringkasan agar tidak masuk ke transferIn/transferOut
-          const isSummaryRow =
-            sumberUp.startsWith('TOTAL ') ||
-            sumberUp === 'SALDO AKHIR' ||
-            sumberUp.startsWith('ADM ');
+          // Abaikan baris ringkasan/total agar tidak pernah nyasar ke transferIn/transferOut
+          if (sumberUp === 'TOTAL BANK' || sumberUp === 'TOTAL ADM BANK' || sumberUp === 'SALDO AKHIR' || sumberUp.startsWith('ADM ')) {
+            return;
+          }
 
-          if (isSummaryRow) return;
-
-          const isQrisRow = jenis.includes('QRIS') || sumberUp.includes('QRIS');
-          const isQrisBawah = sumberUp.includes('BAWAH') || sumberUp.includes('< 100') || sumberUp.includes('<100');
-          const isQrisAtas = sumberUp.includes('ATAS') || sumberUp.includes('> 100') || sumberUp.includes('>100');
-          const isDebitRow = jenis.includes('DEBIT');
-          const isKkRow = jenis.includes('KARTU KREDIT') || jenis.includes('CREDIT CARD') || /\bKK\b/.test(jenis);
-
-          if (sumberUp.includes('SALDO AWAL')) {
-            const valSaldoAwal = saldo !== '' ? saldo : (debet > 0 ? debet : '');
-            if (valSaldoAwal !== '' && (Number(valSaldoAwal) !== 0 || mbByDate[iso].saldoAwalManual === '')) {
-              mbByDate[iso].saldoAwalManual = valSaldoAwal;
-            }
-          } else if (isQrisRow && isQrisBawah) {
+          if (sumberUp === 'SALDO AWAL') {
+            const valSaldoAwal = saldo !== '' && Number(saldo) !== 0 ? Number(saldo) : (debet > 0 ? debet : '');
+            if (valSaldoAwal !== '') mbByDate[iso].saldoAwalManual = valSaldoAwal;
+          } else if (sumberUp.includes('QRIS') && (sumberUp.includes('< 100') || sumberUp.includes('<100') || sumberUp.includes('BAWAH'))) {
             mbByDate[iso].qrisBawah += debet;
-          } else if (isQrisRow && isQrisAtas) {
+          } else if (sumberUp.includes('QRIS') && (sumberUp.includes('> 100') || sumberUp.includes('>100') || sumberUp.includes('ATAS'))) {
             mbByDate[iso].qrisAtas += debet;
-          } else if (isDebitRow && sumberUp.includes('BRI')) {
+          } else if ((jenis.includes('DEBIT') || currentSection.includes('DEBIT')) && sumberUp === 'BRI') {
             mbByDate[iso].debitBri += debet;
-          } else if (isDebitRow) {
+          } else if ((jenis.includes('DEBIT') || currentSection.includes('DEBIT')) && sumberUp.includes('BANK LAIN')) {
             mbByDate[iso].debitLain += debet;
-          } else if (isKkRow && sumberUp.includes('BRI')) {
+          } else if ((jenis.includes('CREDIT') || jenis.includes('KARTU KREDIT') || currentSection.includes('CREDIT')) && sumberUp === 'BRI') {
             mbByDate[iso].kkBri += debet;
-          } else if (isKkRow) {
+          } else if ((jenis.includes('CREDIT') || jenis.includes('KARTU KREDIT') || currentSection.includes('CREDIT')) && sumberUp.includes('BANK LAIN')) {
             mbByDate[iso].kkLain += debet;
-          } else if (sumberUp.includes('ADM') || jenis.includes('ADM')) {
-            mbByDate[iso].admBank += kredit;
           } else if (sumberUp.includes('BUNGA') || jenis.includes('BUNGA')) {
             mbByDate[iso].bungaBank += debet;
           } else if (sumberUp.includes('PENYESUAIAN') || jenis.includes('PENYESUAIAN')) {
@@ -1352,21 +1343,8 @@ function getCleanSyncWebAppUrl() {
         });
 
         if (Object.keys(mbByDate).length) {
-          // Data Sheet menjadi sumber utama untuk tanggal yang ada di Sheet
-          const mergedMb = { ...mbSubmissionsByDate };
-          Object.keys(mbByDate).forEach(iso => {
-            const next = mbByDate[iso];
-            const prev = mergedMb[iso];
-            mergedMb[iso] = {
-              ...next,
-              saldoAwalManual: next.saldoAwalManual !== ''
-                ? next.saldoAwalManual
-                : (prev?.saldoAwalManual ?? ''),
-              transferIn: next.transferIn.length ? next.transferIn : (prev?.transferIn || []),
-              transferOut: next.transferOut.length ? next.transferOut : (prev?.transferOut || [])
-            };
-          });
-          mbSubmissionsByDate = mergedMb;
+          // Utamakan data asli dari Sheet (termasuk transferIn/Out kosong untuk tanggal tanpa transfer)
+          mbSubmissionsByDate = { ...mbSubmissionsByDate, ...mbByDate };
 
           if (typeof saveMbSubmissions === 'function') {
             try { saveMbSubmissions(); } catch (_) {}
@@ -1397,7 +1375,6 @@ function getCleanSyncWebAppUrl() {
             try { renderMbReport(); } catch (e) { console.warn('renderMbReport:', e); }
           }
         }
-
         if (!Object.keys(mbSubmissionsByDate).length && sheetMutasiBankRows.length) {
           visibleMbVerticalRows = sheetMutasiBankRows;
           document.getElementById('mbVerticalBody').innerHTML = visibleMbVerticalRows.map(r => `
