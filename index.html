@@ -1213,6 +1213,73 @@ function getCleanSyncWebAppUrl() {
 
         // 4. MUTASI BANK
         const mbRows = Array.isArray(json.reports.mutasiBank) ? json.reports.mutasiBank : [];
+        const mbByDate = {};
+        mbRows.forEach(r => {
+          const iso = parseSheetDateToIso(r['TANGGAL']);
+          if (!iso) return;
+
+          if (!mbByDate[iso]) {
+            mbByDate[iso] = {
+              date: iso,
+              saldoAwalManual: '',
+              qrisBawah: 0,
+              qrisAtas: 0,
+              debitBri: 0,
+              debitLain: 0,
+              kkBri: 0,
+              kkLain: 0,
+              transferIn: [],
+              transferOut: [],
+              admBank: 0,
+              bungaBank: 0,
+              penyesuaian: 0
+            };
+          }
+
+          const jenis = String(r['JENIS PEMBAYARAN'] || '').trim().toUpperCase();
+          const sumber = String(r['SUMBER DANA'] || '').trim();
+          const sumberUp = sumber.toUpperCase();
+          const notes = String(r['NOTES'] || '').trim();
+          const debet = r['DEBET'] === '' ? 0 : parseCommaNumber(r['DEBET']);
+          const kredit = r['KREDIT'] === '' ? 0 : parseCommaNumber(r['KREDIT']);
+          const saldo = r['SALDO'] === '' ? '' : parseCommaNumber(r['SALDO']);
+
+          if (sumberUp.includes('SALDO AWAL') && saldo !== '') {
+            mbByDate[iso].saldoAwalManual = saldo;
+          } else if (jenis.includes('QRIS') && sumberUp.includes('BAWAH')) {
+            mbByDate[iso].qrisBawah += debet;
+          } else if (jenis.includes('QRIS') && sumberUp.includes('ATAS')) {
+            mbByDate[iso].qrisAtas += debet;
+          } else if (jenis.includes('DEBIT') && sumberUp.includes('BRI')) {
+            mbByDate[iso].debitBri += debet;
+          } else if (jenis.includes('DEBIT')) {
+            mbByDate[iso].debitLain += debet;
+          } else if ((jenis.includes('KARTU KREDIT') || jenis.includes('KK')) && sumberUp.includes('BRI')) {
+            mbByDate[iso].kkBri += debet;
+          } else if (jenis.includes('KARTU KREDIT') || jenis.includes('KK')) {
+            mbByDate[iso].kkLain += debet;
+          } else if (sumberUp.includes('ADM') || jenis.includes('ADM')) {
+            mbByDate[iso].admBank += kredit;
+          } else if (sumberUp.includes('BUNGA') || jenis.includes('BUNGA')) {
+            mbByDate[iso].bungaBank += debet;
+          } else if (sumberUp.includes('PENYESUAIAN') || jenis.includes('PENYESUAIAN')) {
+            mbByDate[iso].penyesuaian += (debet - kredit);
+          } else if (debet > 0) {
+            mbByDate[iso].transferIn.push({ sumber: sumber || jenis, nominal: debet, notes });
+          } else if (kredit > 0) {
+            mbByDate[iso].transferOut.push({ sumber: sumber || jenis, nominal: kredit, notes });
+          }
+        });
+
+        if (Object.keys(mbByDate).length) {
+          mbSubmissionsByDate = { ...mbByDate, ...mbSubmissionsByDate };
+          if (typeof populateMbDateDropdown === 'function') populateMbDateDropdown();
+          const activeMbDate = document.getElementById('mbDate')?.value;
+          if (activeMbDate && mbSubmissionsByDate[activeMbDate]) {
+            onMbDateChange();
+          }
+        }
+
         sheetMutasiBankRows = mbRows.map(r => ({
           isoDate: parseSheetDateToIso(r['TANGGAL']),
           TANGGAL: String(r['TANGGAL'] || ''),
