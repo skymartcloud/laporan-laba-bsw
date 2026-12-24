@@ -1218,9 +1218,10 @@ function getCleanSyncWebAppUrl() {
           : Array.isArray(reportsObj.mutasi_bank)
             ? reportsObj.mutasi_bank
             : [];
+        const sourceMbRows = mbRows.length ? mbRows : sheetMutasiBankRows;
         const mbByDate = {};
-        mbRows.forEach(r => {
-          const iso = parseSheetDateToIso(r['TANGGAL']);
+        sourceMbRows.forEach(r => {
+          const iso = r.isoDate || parseSheetDateToIso(r['TANGGAL']);
           if (!iso) return;
 
           if (!mbByDate[iso]) {
