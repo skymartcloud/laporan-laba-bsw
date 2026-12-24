@@ -1541,6 +1541,7 @@ function getCleanSyncWebAppUrl() {
           .then(res => {
             if (res && res.ok === false && !res.skipped) throw new Error(res.error || 'Respons gagal');
             lbStatusEl.innerHTML = `<span class="badge-ok">✓ Tersinkron otomatis ke Sheet (${fmtDateDMY(date)})</span>`;
+            if (typeof loadReportsFromSheet === 'function') loadReportsFromSheet();
           })
           .catch(err => { lbStatusEl.innerHTML = `<span class="badge-err">Gagal auto-sync: ${err.message}</span>`; });
       }
@@ -1575,6 +1576,7 @@ function getCleanSyncWebAppUrl() {
           saved++;
         }
         statusEl.innerHTML = `<span class="badge-ok">✓ Berhasil mengirim ${saved} tanggal ke Sheet</span>`;
+        if (typeof loadReportsFromSheet === 'function') await loadReportsFromSheet();
       } catch (err) {
         statusEl.innerHTML = `<span class="badge-err">Gagal simpan ke Sheet: ${err.message}</span>`;
       } finally {
@@ -1957,37 +1959,46 @@ function getCleanSyncWebAppUrl() {
     }
 
     async function saveMbToSheet() {
-      const statusEl = document.getElementById('mbSaveSheetStatus');
-      const btn = document.getElementById('btnSaveMbSheet');
-      if (!visibleMbVerticalRows.length) return alert('Belum ada data mutasi bank untuk disimpan.');
-      if (!getCleanWebAppUrl()) {
-        statusEl.innerHTML = '<span class="badge-err">URL Web App belum diatur. Klik ⚙ URL Web App di tab Input.</span>';
-        return;
-      }
-      const payload = {
-        action: 'saveMutasiBank',
-        rows: visibleMbVerticalRows.map(r => ({
-          tanggal: r.TANGGAL,
-          jenisPembayaran: r['JENIS PEMBAYARAN'],
-          sumberDana: r['SUMBER DANA'],
-          debet: r.DEBET === '' ? '' : Number(r.DEBET),
-          kredit: r.KREDIT === '' ? '' : Number(r.KREDIT),
-          saldo: r.SALDO === '' ? '' : Number(r.SALDO),
-          notes: r.NOTES
-        }))
-      };
-      btn.disabled = true;
-      statusEl.textContent = 'Menyimpan laporan mutasi bank ke Google Sheet...';
-      try {
-        const res = await postToSheet(payload);
-        if (res && res.ok === false && !res.skipped) throw new Error(res.error || 'Respons gagal');
-        statusEl.innerHTML = `<span class="badge-ok">✓ Berhasil mengirim ${payload.rows.length} baris ke Sheet</span>`;
-      } catch (err) {
-        statusEl.innerHTML = `<span class="badge-err">Gagal simpan ke Sheet: ${err.message}</span>`;
-      } finally {
-        btn.disabled = false;
-      }
+  const statusEl = document.getElementById('mbSaveSheetStatus');
+  const btn = document.getElementById('btnSaveMbSheet');
+  if (!getCleanWebAppUrl()) {
+    if (statusEl) {
+      statusEl.innerHTML = '<span class="badge-err">URL Web App belum diatur. Klik ⚙ URL Web App di tab Input.</span>';
     }
+    return;
+  }
+
+  if (btn) btn.disabled = true;
+  if (statusEl) statusEl.textContent = 'Menyimpan mutasi bank ke Google Sheet...';
+
+  try {
+    const payload = typeof buildMbSheetPayload === 'function'
+      ? buildMbSheetPayload()
+      : {
+          action: 'saveMutasiBank',
+          rows: typeof visibleMbVerticalRows !== 'undefined' ? visibleMbVerticalRows : []
+        };
+
+    const res = await postToSheet(payload);
+    if (res && res.ok === false && !res.skipped) {
+      throw new Error(res.error || 'Respons gagal');
+    }
+
+    if (statusEl) {
+      statusEl.innerHTML = `<span class="badge-ok">✓ Berhasil menyimpan mutasi bank ke Sheet</span>`;
+    }
+
+    if (typeof loadReportsFromSheet === 'function') {
+      await loadReportsFromSheet();
+    }
+  } catch (err) {
+    if (statusEl) {
+      statusEl.innerHTML = `<span class="badge-err">Gagal simpan ke Sheet: ${err.message}</span>`;
+    }
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
 
     function copyMbTable() {
       if (!visibleMbVerticalRows.length) return alert('Belum ada data.');
