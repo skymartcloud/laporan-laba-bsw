@@ -752,6 +752,7 @@ const STORAGE_KEY_LB = 'bsw_lb_submissions_v1';
 const STORAGE_KEY_MB = 'bsw_mb_submissions_v3';
 const DEFAULT_SYNC_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyWIKOkpixoCsph6hdBj1re_WqN6hUzD9-ZGxIkBEvjAqDGAQk5ICFKVw4wgcHsEViL/exec';
 const STORAGE_KEY_URL = 'bsw_gs_webapp_url_v';
+const STORAGE_KEY_SYNC_URL = STORAGE_KEY_URL;
 const REPORT_HEADERS = ['TANGGAL', 'NAMA ITEM', 'DEBET', 'KREDIT', 'KETERANGAN', 'NO PO', 'SALDO AKHIR'];
 const PBS_HEADERS = ['TANGGAL', 'NAMA ITEM', 'NOMINAL', 'KETERANGAN', 'NO PO'];
 const LB_HEADERS = ['TANGGAL', 'CASHLESS', 'TRANSFER KE BRI', 'CASH', 'PENGELUARAN VIA KAS', 'KETERANGAN PENGELUARAN', 'TOTAL LABA BERSIH'];
@@ -1064,13 +1065,28 @@ if (text.trim().startsWith('<!DOCTYPE') || text.trim().startsWith('<html')) thro
 const json = JSON.parse(text);
 
 const rows = Array.isArray(json) ? json : (Array.isArray(json.ownerData) ? json.ownerData : (json.data || []));
-sheetOwnerRows = rows.map(r => ({
+sheetOwnerRows = rows.map(r => {
+const cashLabaKotor = parseCommaNumber(pickField(r, ['totalLabaKotor', 'total_laba_kotor', 'labakotor', 'cashLabaKotor', 'cash_laba_kotor']));
+const kelebihanLabaBersih = parseCommaNumber(pickField(r, [
+'kelebihanLabaBersih',
+'kelebihan_laba_bersih',
+'kelebihanLabaBersihTrfOwner',
+'kelebihanTrfOwner',
+'kelebihanTransferOwner',
+'trfOwner',
+'transferOwner',
+'lebihLabaBersih'
+]));
+return {
 date: parseExcelDate(pickField(r, ['tanggal', 'date'])),
-amount: parseCommaNumber(pickField(r, ['totalLabaKotor', 'total_laba_kotor', 'labakotor'])),
+amount: cashLabaKotor,
+cashLabaKotor,
+kelebihanLabaBersih,
 cashless: parseCommaNumber(pickField(r, ['cashless', 'totalCashless', 'nonTunai'])),
 transferBri: parseCommaNumber(pickField(r, ['transferKeBri', 'transfer_ke_bri', 'transferBri', 'transfer_bri', 'tfBri', 'bri'])),
 cash: parseCommaNumber(pickField(r, ['cash', 'tunai', 'totalCash']))
-})).filter(x => x.date).sort((a, b) => a.date.localeCompare(b.date));
+};
+}).filter(x => x.date).sort((a, b) => a.date.localeCompare(b.date));
 
 const ikRaw = Array.isArray(json.inputKasir) ? json.inputKasir : (Array.isArray(json.input_kasir) ? json.input_kasir : []);
 if (ikRaw.length) {
@@ -1240,18 +1256,18 @@ if (iso && /^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
 }
 const s = String(raw).trim();
 if (/^\d{4}-\d{2}-\d{2}T/.test(s)) {
-  const dt = new Date(s);
-  if (!isNaN(dt)) {
-    const wib = new Date(dt.getTime() + 7 * 3600 * 1000);
-    return wib.toISOString().slice(0, 10);
-  }
+const dt = new Date(s);
+if (!isNaN(dt)) {
+const wib = new Date(dt.getTime() + 7 * 3600 * 1000);
+return wib.toISOString().slice(0, 10);
+}
 }
 if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
 const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
 if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
 const indo = s.toLowerCase().match(/^(\d{1,2})\s+([a-z]+)\s+(\d{4})$/);
 if (indo && indoMonthsMb[indo[2]]) {
-  return `${indo[3]}-${indoMonthsMb[indo[2]]}-${indo[1].padStart(2, '0')}`;
+return `${indo[3]}-${indoMonthsMb[indo[2]]}-${indo[1].padStart(2, '0')}`;
 }
 return '';
 };
@@ -1484,12 +1500,30 @@ document.getElementById('btnModeReview').classList.toggle('active', ro);
 document.getElementById('btnModeEdit').classList.toggle('active', !ro);
 document.getElementById('lockStatusText').textContent = ro ? 'Mode Review: hanya melihat.' : 'Mode Edit terbuka.';
 }
-function applySheetCashForDate(date) { const found = sheetOwnerRows.find(r => r.date === date && r.amount > 0); cashEntries = found ? [{ date: found.date, amount: found.amount }] : []; renderCashList(); }
+function applySheetCashForDate(date) {
+const found = sheetOwnerRows.find(r => r.date === date && (r.amount > 0 || r.kelebihanLabaBersih > 0));
+if (!found) {
+cashEntries = [];
+renderCashList();
+return;
+}
+const baseCash = Number(found.cashLabaKotor ?? found.amount ?? 0) || 0;
+const kelebihan = Number(found.kelebihanLabaBersih || 0) || 0;
+const totalAmount = kelebihan > 0 ? (baseCash + kelebihan) : baseCash;
+cashEntries = [{ date: found.date, amount: totalAmount, baseCash, kelebihan }];
+renderCashList();
+}
 function removeCash(idx) { if (currentDateMode === 'review') return; cashEntries.splice(idx, 1); renderCashList(); }
 function renderCashList() {
 const el = document.getElementById('cashList');
 if (!cashEntries.length) { el.innerHTML = '<span class="muted">Belum ada nominal laba kotor untuk tanggal ini.</span>'; return; }
-el.innerHTML = cashEntries.map((c, i) => `<div class="cash-item"><span><b>${fmtDateDMY(c.date)}</b> — CASH LABA KOTOR BSW : ${fmtComma(c.amount)} <span class="badge" style="margin-left:6px;">Otomatis Kasir</span></span><button type="button" class="danger" onclick="removeCash(${i})" ${currentDateMode === 'review' ? 'disabled' : ''}>Hapus</button></div>`).join('');
+el.innerHTML = cashEntries.map((c, i) => {
+const hasKelebihan = Number(c.kelebihan || 0) > 0;
+const detail = hasKelebihan
+? ` <span class="muted">(Cash ${fmtComma(c.baseCash)} + Kelebihan Trf Owner ${fmtComma(c.kelebihan)})</span>`
+: '';
+return `<div class="cash-item"><span><b>${fmtDateDMY(c.date)}</b> — CASH LABA KOTOR BSW : ${fmtComma(c.amount)}${detail} <span class="badge" style="margin-left:6px;">Otomatis Kasir</span></span><button type="button" class="danger" onclick="removeCash(${i})" ${currentDateMode === 'review' ? 'disabled' : ''}>Hapus</button></div>`;
+}).join('');
 }
 function updateUploadStatus() {
 if (!rawPurchaseRows.length && !rawReturRows.length && !rawPbsCbsRows.length && !skippedUnpaidCount) { document.getElementById('uploadStatus').innerHTML = ''; return; }
@@ -2113,26 +2147,25 @@ try {
 const scope = document.getElementById('mbViewScope')?.value;
 const sp = document.getElementById('mbSpecificDate')?.value;
 const payload = {
-  action: 'saveMutasiBank',
-  date: (scope === 'by_date' && sp) ? sp : '', // kirim ISO yyyy-mm-dd agar konsisten
-  rows: visibleMbVerticalRows.map(r => ({
-    isoDate: r.date || '',
-    tanggal: r.TANGGAL,
-    jenisPembayaran: r['JENIS PEMBAYARAN'],
-    sumberDana: r['SUMBER DANA'],
-    debet: r.DEBET === '' ? '' : Number(r.DEBET),
-    kredit: r.KREDIT === '' ? '' : Number(r.KREDIT),
-    saldo: r.SALDO === '' ? '' : Number(r.SALDO),
-    notes: r.NOTES || '',
-    // tetap sertakan key lama sebagai fallback
-    TANGGAL: r.TANGGAL,
-    'JENIS PEMBAYARAN': r['JENIS PEMBAYARAN'],
-    'SUMBER DANA': r['SUMBER DANA'],
-    DEBET: r.DEBET,
-    KREDIT: r.KREDIT,
-    SALDO: r.SALDO,
-    NOTES: r.NOTES || ''
-  }))
+action: 'saveMutasiBank',
+date: (scope === 'by_date' && sp) ? sp : '',
+rows: visibleMbVerticalRows.map(r => ({
+isoDate: r.date || '',
+tanggal: r.TANGGAL,
+jenisPembayaran: r['JENIS PEMBAYARAN'],
+sumberDana: r['SUMBER DANA'],
+debet: r.DEBET === '' ? '' : Number(r.DEBET),
+kredit: r.KREDIT === '' ? '' : Number(r.KREDIT),
+saldo: r.SALDO === '' ? '' : Number(r.SALDO),
+notes: r.NOTES || '',
+TANGGAL: r.TANGGAL,
+'JENIS PEMBAYARAN': r['JENIS PEMBAYARAN'],
+'SUMBER DANA': r['SUMBER DANA'],
+DEBET: r.DEBET,
+KREDIT: r.KREDIT,
+SALDO: r.SALDO,
+NOTES: r.NOTES || ''
+}))
 };
 
 const res = await postToSheet(payload);
