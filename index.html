@@ -1239,12 +1239,19 @@ const iso = parseSheetDateToIso(raw);
 if (iso && /^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
 }
 const s = String(raw).trim();
+if (/^\d{4}-\d{2}-\d{2}T/.test(s)) {
+  const dt = new Date(s);
+  if (!isNaN(dt)) {
+    const wib = new Date(dt.getTime() + 7 * 3600 * 1000);
+    return wib.toISOString().slice(0, 10);
+  }
+}
 if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
 const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
 if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
 const indo = s.toLowerCase().match(/^(\d{1,2})\s+([a-z]+)\s+(\d{4})$/);
 if (indo && indoMonthsMb[indo[2]]) {
-return `${indo[3]}-${indoMonthsMb[indo[2]]}-${indo[1].padStart(2, '0')}`;
+  return `${indo[3]}-${indoMonthsMb[indo[2]]}-${indo[1].padStart(2, '0')}`;
 }
 return '';
 };
@@ -2106,17 +2113,26 @@ try {
 const scope = document.getElementById('mbViewScope')?.value;
 const sp = document.getElementById('mbSpecificDate')?.value;
 const payload = {
-action: 'saveMutasiBank',
-date: (scope === 'by_date' && sp) ? fmtDateDMY(sp) : '',
-rows: visibleMbVerticalRows.map(r => ({
-TANGGAL: r.TANGGAL,
-'JENIS PEMBAYARAN': r['JENIS PEMBAYARAN'],
-'SUMBER DANA': r['SUMBER DANA'],
-DEBET: r.DEBET,
-KREDIT: r.KREDIT,
-SALDO: r.SALDO,
-NOTES: r.NOTES || ''
-}))
+  action: 'saveMutasiBank',
+  date: (scope === 'by_date' && sp) ? sp : '', // kirim ISO yyyy-mm-dd agar konsisten
+  rows: visibleMbVerticalRows.map(r => ({
+    isoDate: r.date || '',
+    tanggal: r.TANGGAL,
+    jenisPembayaran: r['JENIS PEMBAYARAN'],
+    sumberDana: r['SUMBER DANA'],
+    debet: r.DEBET === '' ? '' : Number(r.DEBET),
+    kredit: r.KREDIT === '' ? '' : Number(r.KREDIT),
+    saldo: r.SALDO === '' ? '' : Number(r.SALDO),
+    notes: r.NOTES || '',
+    // tetap sertakan key lama sebagai fallback
+    TANGGAL: r.TANGGAL,
+    'JENIS PEMBAYARAN': r['JENIS PEMBAYARAN'],
+    'SUMBER DANA': r['SUMBER DANA'],
+    DEBET: r.DEBET,
+    KREDIT: r.KREDIT,
+    SALDO: r.SALDO,
+    NOTES: r.NOTES || ''
+  }))
 };
 
 const res = await postToSheet(payload);
