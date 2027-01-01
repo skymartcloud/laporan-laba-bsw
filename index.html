@@ -2127,8 +2127,6 @@ const sp = document.getElementById('mbSpecificDate').value;
 recalculateMbChain();
 
 let days = Object.values(mbSubmissionsByDate).sort((a, b) => a.date.localeCompare(b.date));
-
-let days = Object.values(mbSubmissionsByDate).sort((a, b) => a.date.localeCompare(b.date));
 if (scope === 'range') days = days.filter(r => (!st || r.date >= st) && (!en || r.date <= en));
 else if (scope === 'by_date') days = sp ? days.filter(r => r.date === sp) : [];
 
