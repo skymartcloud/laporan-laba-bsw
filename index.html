@@ -2064,6 +2064,43 @@ pushRow('', 'SALDO AKHIR', '', '', saldo, '', 'mb-saldo', false);
 return out;
 }
 
+function recalculateMbChain() {
+  const dates = Object.keys(mbSubmissionsByDate).sort();
+  let prevEnd = null;
+  dates.forEach(iso => {
+    const d = mbSubmissionsByDate[iso];
+    if (!d) return;
+    const startSaldo = (prevEnd !== null && !d.manualSaldoOverride)
+      ? prevEnd
+      : Number(d.saldoAwalManual ?? d.saldoAwal ?? 0);
+
+    d.saldoAwal = startSaldo;
+    if (!d.manualSaldoOverride) d.saldoAwalManual = '';
+
+    const totalIn =
+      Number(d.qrisBawah || 0) +
+      Number(d.qrisAtas || 0) +
+      Number(d.debitBri || 0) +
+      Number(d.debitLain || 0) +
+      Number(d.kkBri || 0) +
+      Number(d.kkLain || 0) +
+      Number(d.bungaBank || 0) +
+      (Array.isArray(d.transferIn) ? d.transferIn.reduce((s, x) => s + (Number(x.nominal) || 0), 0) : 0);
+
+    const totalOut =
+      Number(d.admBank || 0) +
+      Number(d.penyesuaian || 0) +
+      (Array.isArray(d.transferOut) ? d.transferOut.reduce((s, x) => s + (Number(x.nominal) || 0), 0) : 0);
+
+    const admQris = Math.round((Number(d.qrisAtas || 0)) * 0.007);
+    const admDeb = Math.round((Number(d.debitBri || 0)) * 0.0015) + Math.round((Number(d.debitLain || 0)) * 0.01);
+    const admKk = Math.round((Number(d.kkBri || 0)) * 0.015) + Math.round((Number(d.kkLain || 0)) * 0.018);
+
+    d.saldoAkhir = startSaldo + totalIn - totalOut - admQris - admDeb - admKk;
+    prevEnd = d.saldoAkhir;
+  });
+}
+
 function renderMbReport() {
 const scope = document.getElementById('mbViewScope').value;
 const st = document.getElementById('mbFilterStartDate').value;
