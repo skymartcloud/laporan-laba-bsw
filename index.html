@@ -1951,7 +1951,8 @@ if (currentMbMode === 'review') return alert('Mode Review aktif. Klik Edit & mas
 const date = document.getElementById('mbDate').value;
 if (!date) return alert('Pilih Tanggal Mutasi Bank dulu.');
 const v = computeMbValues();
-mbSubmissionsByDate[date] = { date, ...v };
+mbSubmissionsByDate[date] = { date, ...v, manualSaldoOverride: v.saldoAwalManual !== null };
+recalculateMbChain(date);
 saveMbSubmissions(); populateMbDateDropdown(date); renderMbReport(); clearMbForm(); switchTab('laporan-mb');
 }
 function clearMbForm() {
@@ -2122,6 +2123,10 @@ const scope = document.getElementById('mbViewScope').value;
 const st = document.getElementById('mbFilterStartDate').value;
 const en = document.getElementById('mbFilterEndDate').value;
 const sp = document.getElementById('mbSpecificDate').value;
+
+recalculateMbChain();
+
+let days = Object.values(mbSubmissionsByDate).sort((a, b) => a.date.localeCompare(b.date));
 
 let days = Object.values(mbSubmissionsByDate).sort((a, b) => a.date.localeCompare(b.date));
 if (scope === 'range') days = days.filter(r => (!st || r.date >= st) && (!en || r.date <= en));
