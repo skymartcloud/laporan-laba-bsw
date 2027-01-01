@@ -1415,6 +1415,14 @@ if (Object.keys(mbByDate).length) {
 // Utamakan data asli dari Sheet (menimpa cache lokal lama agar lintas komputer sinkron)
 mbSubmissionsByDate = { ...mbByDate };
 
+if (typeof recalculateMbChain === 'function') {
+try { recalculateMbChain(); } catch (e) { console.warn('recalculateMbChain:', e); }
+}
+
+if (typeof saveMbSubmissions === 'function') {
+try { saveMbSubmissions(); } catch (_) {}
+}
+
 if (typeof saveMbSubmissions === 'function') {
 try { saveMbSubmissions(); } catch (_) {}
 }
@@ -2064,18 +2072,26 @@ pushRow('', 'SALDO AKHIR', '', '', saldo, '', 'mb-saldo', false);
 return out;
 }
 
-function recalculateMbChain() {
+function recalculateMbChain(editedDate = '') {
   const dates = Object.keys(mbSubmissionsByDate).sort();
   let prevEnd = null;
   dates.forEach(iso => {
     const d = mbSubmissionsByDate[iso];
     if (!d) return;
-    const startSaldo = (prevEnd !== null && !d.manualSaldoOverride)
+
+    // Jika ada tanggal yang baru diedit, tanggal-tanggal setelahnya wajib ikut rantai saldo
+    if (editedDate && iso > editedDate) {
+      d.manualSaldoOverride = false;
+      d.saldoAwalManual = '';
+    }
+
+    const hasExplicitOverride = Boolean(d.manualSaldoOverride) && d.saldoAwalManual !== '' && d.saldoAwalManual !== null;
+    const startSaldo = (prevEnd !== null && !hasExplicitOverride)
       ? prevEnd
-      : Number(d.saldoAwalManual ?? d.saldoAwal ?? 0);
+      : Number(d.saldoAwalManual !== '' && d.saldoAwalManual !== null ? d.saldoAwalManual : (d.saldoAwal || 0));
 
     d.saldoAwal = startSaldo;
-    if (!d.manualSaldoOverride) d.saldoAwalManual = '';
+    if (!hasExplicitOverride) d.saldoAwalManual = '';
 
     const totalIn =
       Number(d.qrisBawah || 0) +
