@@ -1143,14 +1143,30 @@ statusEl.innerHTML = `<span class="badge-err">Gagal sinkron: ${err.message}</spa
 let sheetMutasiBankRows = [];
 
 function parseSheetDateToIso(val) {
-if (!val) return '';
-if (val instanceof Date && !isNaN(val)) {
-return `${val.getFullYear()}-${String(val.getMonth() + 1).padStart(2, '0')}-${String(val.getDate()).padStart(2, '0')}`;
-}
-const s = String(val).trim();
-const m1 = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-if (m1) return `${m1[3]}-${m1[2].padStart(2, '0')}-${m1[1].padStart(2, '0')}`;
-return parseExcelDate(s);
+  if (!val) return '';
+  if (val instanceof Date && !isNaN(val)) {
+    return `${val.getFullYear()}-${String(val.getMonth() + 1).padStart(2, '0')}-${String(val.getDate()).padStart(2, '0')}`;
+  }
+  const s = String(val).trim();
+  if (/^\d{4}-\d{2}-\d{2}T/.test(s)) {
+    const dt = new Date(s);
+    if (!isNaN(dt)) {
+      const wib = new Date(dt.getTime() + 7 * 3600 * 1000);
+      return wib.toISOString().slice(0, 10);
+    }
+  }
+  const m1 = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  if (m1) return `${m1[3]}-${m1[2].padStart(2, '0')}-${m1[1].padStart(2, '0')}`;
+
+  const bulanMap = {
+    januari: '01', februari: '02', maret: '03', april: '04', mei: '05', juni: '06',
+    juli: '07', agustus: '08', september: '09', oktober: '10', november: '11', desember: '12'
+  };
+  const mIndo = s.toLowerCase().match(/^(\d{1,2})\s+([a-z]+)\s+(\d{4})$/);
+  if (mIndo && bulanMap[mIndo[2]]) {
+    return `${mIndo[3]}-${bulanMap[mIndo[2]]}-${mIndo[1].padStart(2, '0')}`;
+  }
+  return parseExcelDate(s);
 }
 
 async function loadReportsFromSheet() {
@@ -1166,31 +1182,34 @@ const json = JSON.parse(text);
 if (!json || !json.ok || !json.reports) return;
 
 // 1. LABA KOTOR
-const lkRows = Array.isArray(json.reports.labaKotor) ? json.reports.labaKotor : [];
+const reportsObj = json.reports || {};
+const lkRows = Array.isArray(reportsObj.labaKotor)
+  ? reportsObj.labaKotor
+  : (Array.isArray(reportsObj.laba_kotor) ? reportsObj.laba_kotor : []);
 const lkByDate = {};
 const seenLkRows = new Set();
 lkRows.forEach(r => {
-const iso = parseSheetDateToIso(r['TANGGAL']);
-if (!iso) return;
-const nama = String(r['NAMA ITEM'] || '').trim().toUpperCase();
-const debet = parseCommaNumber(r['DEBET']);
-const kredit = parseCommaNumber(r['KREDIT']);
-const ket = String(r['KETERANGAN'] || '').trim();
-const noPo = String(r['NO PO'] || '').trim();
-const rowKey = `${iso}|${nama}|${debet}|${kredit}|${noPo}|${ket}`;
-if (seenLkRows.has(rowKey)) return;
-seenLkRows.add(rowKey);
+  const iso = parseSheetDateToIso(r['TANGGAL'] ?? r.tanggal ?? r.date ?? '');
+  if (!iso) return;
+  const nama = String(r['NAMA ITEM'] ?? r.namaItem ?? '').trim().toUpperCase();
+  const debet = parseCommaNumber(r['DEBET'] ?? r.debet ?? 0);
+  const kredit = parseCommaNumber(r['KREDIT'] ?? r.kredit ?? 0);
+  const ket = String(r['KETERANGAN'] ?? r.keterangan ?? '').trim();
+  const noPo = String(r['NO PO'] ?? r.noPo ?? '').trim();
+  const rowKey = `${iso}|${nama}|${debet}|${kredit}|${noPo}|${ket}`;
+  if (seenLkRows.has(rowKey)) return;
+  seenLkRows.add(rowKey);
 
-if (!lkByDate[iso]) {
-lkByDate[iso] = {
-trxDate: iso, saldoDate: iso, saldoAmount: 0, purchaseOverrideDate: iso,
-cashEntries: [], rawPurchaseRows: [], rawReturRows: [], rawPbsCbsRows: [], skippedUnpaidCount: 0
-};
-}
-if (nama === 'SALDO BULAN SEBELUM') lkByDate[iso].saldoAmount += debet;
-else if (nama === 'CASH LABA KOTOR BSW') lkByDate[iso].cashEntries.push({ date: iso, amount: debet });
-else if (nama === 'DEBIT RETUR') lkByDate[iso].rawReturRows.push({ origDate: iso, amount: debet, po: noPo, notes: ket });
-else if (nama === 'PURCHASE ITEM') lkByDate[iso].rawPurchaseRows.push({ origDate: iso, amount: kredit, po: noPo, notes: ket });
+  if (!lkByDate[iso]) {
+    lkByDate[iso] = {
+      trxDate: iso, saldoDate: iso, saldoAmount: 0, purchaseOverrideDate: iso,
+      cashEntries: [], rawPurchaseRows: [], rawReturRows: [], rawPbsCbsRows: [], skippedUnpaidCount: 0
+    };
+  }
+  if (nama === 'SALDO BULAN SEBELUM') lkByDate[iso].saldoAmount += debet;
+  else if (nama === 'CASH LABA KOTOR BSW') lkByDate[iso].cashEntries.push({ date: iso, amount: debet });
+  else if (nama === 'DEBIT RETUR') lkByDate[iso].rawReturRows.push({ origDate: iso, amount: debet, po: noPo, notes: ket });
+  else if (nama === 'PURCHASE ITEM') lkByDate[iso].rawPurchaseRows.push({ origDate: iso, amount: kredit, po: noPo, notes: ket });
 });
 if (Object.keys(lkByDate).length) {
   submissionsByDate = { ...lkByDate, ...submissionsByDate };
