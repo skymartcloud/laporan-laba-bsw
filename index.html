@@ -1193,10 +1193,10 @@ else if (nama === 'DEBIT RETUR') lkByDate[iso].rawReturRows.push({ origDate: iso
 else if (nama === 'PURCHASE ITEM') lkByDate[iso].rawPurchaseRows.push({ origDate: iso, amount: kredit, po: noPo, notes: ket });
 });
 if (Object.keys(lkByDate).length) {
-submissionsByDate = { ...submissionsByDate, ...lkByDate };
-saveSubmissions();
-populateReportDateDropdown();
-rebuildTablesFromHistory();
+  submissionsByDate = { ...lkByDate, ...submissionsByDate };
+  saveSubmissions();
+  populateReportDateDropdown();
+  rebuildTablesFromHistory();
 }
 
 // 2. SALES PBS/CBS
@@ -1970,130 +1970,176 @@ document.getElementById('mbSaldoAwalHint').textContent = 'Saldo Awal aktif: ' + 
 document.getElementById('mbTotalDisplay').textContent = fmtComma(v.saldoAkhir);
 }
 function submitMutasiBank() {
-if (currentMbMode === 'review') return alert('Mode Review aktif. Klik Edit & masukkan PIN 2486.');
-const date = document.getElementById('mbDate').value;
-if (!date) return alert('Pilih Tanggal Mutasi Bank dulu.');
-const v = computeMbValues();
-mbSubmissionsByDate[date] = { date, ...v, manualSaldoOverride: v.saldoAwalManual !== null };
-recalculateMbChain(date);
-saveMbSubmissions(); populateMbDateDropdown(date); renderMbReport(); clearMbForm(); switchTab('laporan-mb');
+  if (currentMbMode === 'review') return alert('Mode Review aktif. Klik Edit & masukkan PIN 2486.');
+  const date = document.getElementById('mbDate').value;
+  if (!date) return alert('Pilih Tanggal Mutasi Bank dulu.');
+
+  const v = computeMbValues();
+  mbSubmissionsByDate[date] = { date, ...v, manualSaldoOverride: v.saldoAwalManual !== null };
+  recalculateMbChain(date);
+  saveMbSubmissions();
+  populateMbDateDropdown(date);
+  document.getElementById('mbViewScope').value = 'by_date';
+  onMbScopeChange();
+
+  const rowsForSheet = buildVerticalRowsForDay(mbSubmissionsByDate[date]).map(r => ({
+    isoDate: r.date || date,
+    tanggal: r.TANGGAL,
+    jenisPembayaran: r['JENIS PEMBAYARAN'],
+    sumberDana: r['SUMBER DANA'],
+    debet: r.DEBET === '' ? '' : Number(r.DEBET),
+    kredit: r.KREDIT === '' ? '' : Number(r.KREDIT),
+    saldo: r.SALDO === '' ? '' : Number(r.SALDO),
+    notes: r.NOTES || '',
+    TANGGAL: r.TANGGAL,
+    'JENIS PEMBAYARAN': r['JENIS PEMBAYARAN'],
+    'SUMBER DANA': r['SUMBER DANA'],
+    DEBET: r.DEBET,
+    KREDIT: r.KREDIT,
+    SALDO: r.SALDO,
+    NOTES: r.NOTES || ''
+  }));
+
+  clearMbForm();
+  switchTab('laporan-mb');
+
+  const mbStatusEl = document.getElementById('mbSaveSheetStatus');
+  if (getCleanWebAppUrl()) {
+    if (mbStatusEl) mbStatusEl.textContent = 'Menyinkronkan otomatis ke Google Sheet...';
+    postToSheet({ action: 'saveMutasiBank', date, rows: rowsForSheet })
+      .then(res => {
+        if (res && res.ok === false && !res.skipped) throw new Error(res.error || 'Respons gagal');
+        if (mbStatusEl) mbStatusEl.innerHTML = `<span class="badge-ok">✓ Tersinkron otomatis ke Sheet (${fmtDateDMY(date)})</span>`;
+        if (typeof loadReportsFromSheet === 'function') loadReportsFromSheet();
+      })
+      .catch(err => {
+        if (mbStatusEl) mbStatusEl.innerHTML = `<span class="badge-err">Gagal auto-sync: ${err.message}</span>`;
+      });
+  }
 }
+
 function clearMbForm() {
-currentMbMode = 'new'; document.getElementById('mbDateModeBar').classList.add('hidden');
-document.getElementById('mbDate').value = '';
-fillMbForm({ saldoAwalManual: '', transferIn: [], transferOut: [] });
-setMbDateMode('new');
+  currentMbMode = 'new';
+  document.getElementById('mbDateModeBar').classList.add('hidden');
+  document.getElementById('mbDate').value = '';
+  fillMbForm({ saldoAwalManual: '', transferIn: [], transferOut: [] });
+  setMbDateMode('new');
 }
+
 function populateMbDateDropdown(p) {
-const sel = document.getElementById('mbSpecificDate');
-const d = Object.keys(mbSubmissionsByDate).sort();
-sel.innerHTML = d.length ? d.map(x => `<option value="${x}">${fmtDateDMY(x)}</option>`).join('') : '<option value="">Belum ada tanggal</option>';
-if (p && d.includes(p)) sel.value = p;
-else if (d.length && !d.includes(sel.value)) sel.value = d[d.length - 1];
+  const sel = document.getElementById('mbSpecificDate');
+  const d = Object.keys(mbSubmissionsByDate).sort();
+  sel.innerHTML = d.length
+    ? d.map(x => `<option value="${x}">${fmtDateDMY(x)}</option>`).join('')
+    : '<option value="">Belum ada tanggal</option>';
+  if (p && d.includes(p)) sel.value = p;
+  else if (d.length && !d.includes(sel.value)) sel.value = d[d.length - 1];
 }
+
 function onMbScopeChange() {
-const scope = document.getElementById('mbViewScope').value;
-const isRange = scope === 'range';
-document.getElementById('mbRangeStartWrap').classList.toggle('hidden', !isRange);
-document.getElementById('mbRangeEndWrap').classList.toggle('hidden', !isRange);
-document.getElementById('mbSpecificDateWrap').classList.toggle('hidden', scope !== 'by_date');
-renderMbReport();
+  const scope = document.getElementById('mbViewScope').value;
+  const isRange = scope === 'range';
+  document.getElementById('mbRangeStartWrap').classList.toggle('hidden', !isRange);
+  document.getElementById('mbRangeEndWrap').classList.toggle('hidden', !isRange);
+  document.getElementById('mbSpecificDateWrap').classList.toggle('hidden', scope !== 'by_date');
+  renderMbReport();
 }
+
 function resetMbFilters() {
-document.getElementById('mbViewScope').value = 'all_submitted';
-document.getElementById('mbFilterStartDate').value = '';
-document.getElementById('mbFilterEndDate').value = '';
-onMbScopeChange();
+  document.getElementById('mbViewScope').value = 'all_submitted';
+  document.getElementById('mbFilterStartDate').value = '';
+  document.getElementById('mbFilterEndDate').value = '';
+  onMbScopeChange();
 }
 
 function buildVerticalRowsForDay(d) {
-const tgl = fmtDateIndo(d.date);
-let saldo = Number(d.saldoAwal || 0);
-const out = [];
-const pushRow = (jenis, sumber, debet, kredit, saldoVal, notes, cls, isOutflow) => {
-out.push({
-date: d.date,
-TANGGAL: tgl,
-'JENIS PEMBAYARAN': jenis,
-'SUMBER DANA': sumber,
-DEBET: debet === '' ? '' : Math.round(debet),
-KREDIT: kredit === '' ? '' : Math.round(kredit),
-SALDO: saldoVal === '' ? '' : Math.round(saldoVal),
-NOTES: notes || '',
-cls: cls || '',
-alignClass: isOutflow ? 'align-right' : 'align-left'
-});
-};
+  const tgl = fmtDateIndo(d.date);
+  let saldo = Number(d.saldoAwal || 0);
+  const out = [];
+  const pushRow = (jenis, sumber, debet, kredit, saldoVal, notes, cls, isOutflow) => {
+    out.push({
+      date: d.date,
+      TANGGAL: tgl,
+      'JENIS PEMBAYARAN': jenis,
+      'SUMBER DANA': sumber,
+      DEBET: debet === '' ? '' : Math.round(debet),
+      KREDIT: kredit === '' ? '' : Math.round(kredit),
+      SALDO: saldoVal === '' ? '' : Math.round(saldoVal),
+      NOTES: notes || '',
+      cls: cls || '',
+      alignClass: isOutflow ? 'align-right' : 'align-left'
+    });
+  };
 
-pushRow('', 'SALDO AWAL', saldo, '', saldo, '', 'row-saldo', false);
+  pushRow('', 'SALDO AWAL', saldo, '', saldo, '', 'row-saldo', false);
 
-const qrisBawah = Number(d.qrisBawah || 0);
-saldo += qrisBawah;
-pushRow('', 'QRIS < 100,000', qrisBawah, '', saldo, '', '', false);
+  const qrisBawah = Number(d.qrisBawah || 0);
+  saldo += qrisBawah;
+  pushRow('', 'QRIS < 100,000', qrisBawah, '', saldo, '', '', false);
 
-const qrisAtas = Number(d.qrisAtas || 0);
-const admQris = Math.round(qrisAtas * 0.007);
-saldo += qrisAtas;
-pushRow('QRIS', 'QRIS > 100,000', qrisAtas, '', '', '', '', false);
-saldo -= admQris;
-pushRow('', 'ADM QRIS', '', admQris, saldo, '', 'mb-sub', true);
+  const qrisAtas = Number(d.qrisAtas || 0);
+  const admQris = Math.round(qrisAtas * 0.007);
+  saldo += qrisAtas;
+  pushRow('QRIS', 'QRIS > 100,000', qrisAtas, '', '', '', '', false);
+  saldo -= admQris;
+  pushRow('', 'ADM QRIS', '', admQris, saldo, '', 'mb-sub', true);
 
-const debBri = Number(d.debitBri || 0);
-const admDebBri = Math.round(debBri * 0.0015);
-const debLain = Number(d.debitLain || 0);
-const admDebLain = Math.round(debLain * 0.01);
-const totalDeb = debBri + debLain;
-const totalAdmDeb = admDebBri + admDebLain;
+  const debBri = Number(d.debitBri || 0);
+  const admDebBri = Math.round(debBri * 0.0015);
+  const debLain = Number(d.debitLain || 0);
+  const admDebLain = Math.round(debLain * 0.01);
+  const totalDeb = debBri + debLain;
+  const totalAdmDeb = admDebBri + admDebLain;
 
-pushRow('DEBIT CARD', 'BRI', debBri, '', '', '', '', false);
-pushRow('', 'ADM BRI', '', admDebBri, '', '', 'mb-sub', true);
-pushRow('', 'BANK LAIN', debLain, '', '', '', '', false);
-pushRow('', 'ADM BANK LAIN', '', admDebLain, '', '', 'mb-sub', true);
-saldo += totalDeb;
-pushRow('', 'TOTAL BANK', totalDeb, '', '', '', 'mb-total', false);
-saldo -= totalAdmDeb;
-pushRow('', 'TOTAL ADM BANK', '', totalAdmDeb, saldo, '', 'mb-total', true);
+  pushRow('DEBIT CARD', 'BRI', debBri, '', '', '', '', false);
+  pushRow('', 'ADM BRI', '', admDebBri, '', '', 'mb-sub', true);
+  pushRow('', 'BANK LAIN', debLain, '', '', '', '', false);
+  pushRow('', 'ADM BANK LAIN', '', admDebLain, '', '', 'mb-sub', true);
+  saldo += totalDeb;
+  pushRow('', 'TOTAL BANK', totalDeb, '', '', '', 'mb-total', false);
+  saldo -= totalAdmDeb;
+  pushRow('', 'TOTAL ADM BANK', '', totalAdmDeb, saldo, '', 'mb-total', true);
 
-const kkBri = Number(d.kkBri || 0);
-const admKkBri = Math.round(kkBri * 0.015);
-const kkLain = Number(d.kkLain || 0);
-const admKkLain = Math.round(kkLain * 0.018);
-const totalKk = kkBri + kkLain;
-const totalAdmKk = admKkBri + admKkLain;
+  const kkBri = Number(d.kkBri || 0);
+  const admKkBri = Math.round(kkBri * 0.015);
+  const kkLain = Number(d.kkLain || 0);
+  const admKkLain = Math.round(kkLain * 0.018);
+  const totalKk = kkBri + kkLain;
+  const totalAdmKk = admKkBri + admKkLain;
 
-pushRow('CREDIT CARD', 'BRI', kkBri, '', '', '', '', false);
-pushRow('', 'ADM BRI', '', admKkBri, '', '', 'mb-sub', true);
-pushRow('', 'BANK LAIN', kkLain, '', '', '', '', false);
-pushRow('', 'ADM BANK LAIN', '', admKkLain, '', '', 'mb-sub', true);
-saldo += totalKk;
-pushRow('', 'TOTAL BANK', totalKk, '', '', '', 'mb-total', false);
-saldo -= totalAdmKk;
-pushRow('', 'TOTAL ADM BANK', '', totalAdmKk, saldo, '', 'mb-total', true);
+  pushRow('CREDIT CARD', 'BRI', kkBri, '', '', '', '', false);
+  pushRow('', 'ADM BRI', '', admKkBri, '', '', 'mb-sub', true);
+  pushRow('', 'BANK LAIN', kkLain, '', '', '', '', false);
+  pushRow('', 'ADM BANK LAIN', '', admKkLain, '', '', 'mb-sub', true);
+  saldo += totalKk;
+  pushRow('', 'TOTAL BANK', totalKk, '', '', '', 'mb-total', false);
+  saldo -= totalAdmKk;
+  pushRow('', 'TOTAL ADM BANK', '', totalAdmKk, saldo, '', 'mb-total', true);
 
-(d.transferIn || []).forEach(r => {
-saldo += Number(r.nominal || 0);
-pushRow('TRANSFER', 'TRANSFER MASUK', r.nominal, '', saldo, r.keterangan || '', '', false);
-});
-(d.transferOut || []).forEach(r => {
-saldo -= Number(r.nominal || 0);
-pushRow('TRANSFER', 'TRANSFER KELUAR', '', r.nominal, saldo, r.keterangan || '', '', true);
-});
+  (d.transferIn || []).forEach(r => {
+    saldo += Number(r.nominal || 0);
+    pushRow('TRANSFER', 'TRANSFER MASUK', r.nominal, '', saldo, r.keterangan || '', '', false);
+  });
+  (d.transferOut || []).forEach(r => {
+    saldo -= Number(r.nominal || 0);
+    pushRow('TRANSFER', 'TRANSFER KELUAR', '', r.nominal, saldo, r.keterangan || '', '', true);
+  });
 
-if (Number(d.bungaBank || 0) !== 0) {
-saldo += Number(d.bungaBank || 0);
-pushRow('BANK', 'BUNGA BANK', d.bungaBank, '', saldo, '', '', false);
-}
-if (Number(d.admBank || 0) !== 0) {
-saldo -= Number(d.admBank || 0);
-pushRow('BANK', 'ADM BANK', '', d.admBank, saldo, '', '', true);
-}
-if (Number(d.penyesuaian || 0) !== 0) {
-saldo -= Number(d.penyesuaian || 0);
-pushRow('BANK', 'PENYESUAIAN', '', d.penyesuaian, saldo, '', '', true);
-}
+  if (Number(d.bungaBank || 0) !== 0) {
+    saldo += Number(d.bungaBank || 0);
+    pushRow('BANK', 'BUNGA BANK', d.bungaBank, '', saldo, '', '', false);
+  }
+  if (Number(d.admBank || 0) !== 0) {
+    saldo -= Number(d.admBank || 0);
+    pushRow('BANK', 'ADM BANK', '', d.admBank, saldo, '', '', true);
+  }
+  if (Number(d.penyesuaian || 0) !== 0) {
+    saldo -= Number(d.penyesuaian || 0);
+    pushRow('BANK', 'PENYESUAIAN', '', d.penyesuaian, saldo, '', '', true);
+  }
 
-pushRow('', 'SALDO AKHIR', '', '', saldo, '', 'mb-saldo', false);
-return out;
+  pushRow('', 'SALDO AKHIR', '', '', saldo, '', 'mb-saldo', false);
+  return out;
 }
 
 function recalculateMbChain(editedDate = '') {
