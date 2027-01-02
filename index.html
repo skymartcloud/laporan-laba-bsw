@@ -1256,12 +1256,12 @@ renderLbHistoryTable();
 }
 
 // 4. MUTASI BANK
-const reportsObj = json.reports || {};
+reportsObj = json.reports || {};
 const mbRows = Array.isArray(reportsObj.mutasiBank)
-? reportsObj.mutasiBank
-: Array.isArray(reportsObj.mutasi_bank)
-? reportsObj.mutasi_bank
-: [];
+  ? reportsObj.mutasiBank
+  : Array.isArray(reportsObj.mutasi_bank)
+  ? reportsObj.mutasi_bank
+  : [];
 
 const indoMonthsMb = {
 januari: '01', februari: '02', maret: '03', april: '04',
