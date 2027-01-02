@@ -1182,7 +1182,7 @@ const json = JSON.parse(text);
 if (!json || !json.ok || !json.reports) return;
 
 // 1. LABA KOTOR
-const reportsObj = json.reports || {};
+let reportsObj = json.reports || {};
 const lkRows = Array.isArray(reportsObj.labaKotor)
   ? reportsObj.labaKotor
   : (Array.isArray(reportsObj.laba_kotor) ? reportsObj.laba_kotor : []);
@@ -1207,12 +1207,19 @@ lkRows.forEach(r => {
     };
   }
   if (nama === 'SALDO BULAN SEBELUM') lkByDate[iso].saldoAmount += debet;
-  else if (nama === 'CASH LABA KOTOR BSW') lkByDate[iso].cashEntries.push({ date: iso, amount: debet });
-  else if (nama === 'DEBIT RETUR') lkByDate[iso].rawReturRows.push({ origDate: iso, amount: debet, po: noPo, notes: ket });
-  else if (nama === 'PURCHASE ITEM') lkByDate[iso].rawPurchaseRows.push({ origDate: iso, amount: kredit, po: noPo, notes: ket });
+else if (nama === 'CASH LABA KOTOR BSW') {
+  const existingIdx = lkByDate[iso].cashEntries.findIndex(c => c.date === iso);
+  if (existingIdx >= 0) {
+    lkByDate[iso].cashEntries[existingIdx] = { date: iso, amount: debet };
+  } else {
+    lkByDate[iso].cashEntries.push({ date: iso, amount: debet });
+  }
+}
+else if (nama === 'DEBIT RETUR') lkByDate[iso].rawReturRows.push({ origDate: iso, amount: debet, po: noPo, notes: ket });
+else if (nama === 'PURCHASE ITEM') lkByDate[iso].rawPurchaseRows.push({ origDate: iso, amount: kredit, po: noPo, notes: ket });
 });
 if (Object.keys(lkByDate).length) {
-  submissionsByDate = { ...lkByDate, ...submissionsByDate };
+  submissionsByDate = { ...submissionsByDate, ...lkByDate };
   saveSubmissions();
   populateReportDateDropdown();
   rebuildTablesFromHistory();
@@ -1220,18 +1227,18 @@ if (Object.keys(lkByDate).length) {
 
 // 2. SALES PBS/CBS
 const pbsRows = Array.isArray(json.reports.pbsCbs) ? json.reports.pbsCbs : [];
-if (pbsRows.length && !visiblePbsRows.length) {
-visiblePbsRows = pbsRows.map(r => ({
-isoDate: parseSheetDateToIso(r['TANGGAL']),
-TANGGAL: fmtDateDMY(parseSheetDateToIso(r['TANGGAL'])) || String(r['TANGGAL'] || ''),
-'NAMA ITEM': String(r['NAMA ITEM'] || 'SALES PBS/CBS'),
-NOMINAL: parseCommaNumber(r['NOMINAL']),
-KETERANGAN: String(r['KETERANGAN'] || ''),
-'NO PO': String(r['NO PO'] || '')
-}));
-renderPbsTable();
+if (pbsRows.length) {
+  visiblePbsRows = pbsRows.map(r => ({
+    isoDate: parseSheetDateToIso(r['TANGGAL']),
+    TANGGAL: fmtDateDMY(parseSheetDateToIso(r['TANGGAL'])) || String(r['TANGGAL'] || ''),
+    'NAMA ITEM': String(r['NAMA ITEM'] || 'SALES PBS/CBS'),
+    NOMINAL: parseCommaNumber(r['NOMINAL']),
+    KETERANGAN: String(r['KETERANGAN'] || ''),
+    'NO PO': String(r['NO PO'] || '')
+  }));
+  renderPbsTable();
 }
-
+  
 // 3. LABA BERSIH VERSI KASIR
 const lbRows = Array.isArray(json.reports.labaBersih) ? json.reports.labaBersih : [];
 const lbByDate = {};
@@ -1249,7 +1256,7 @@ total: parseCommaNumber(r['TOTAL LABA BERSIH'])
 };
 });
 if (Object.keys(lbByDate).length) {
-lbSubmissionsByDate = { ...lbByDate, ...lbSubmissionsByDate };
+lbSubmissionsByDate = { ...lbSubmissionsByDate, ...lbByDate };
 saveLbSubmissions();
 populateLbDateDropdown();
 renderLbHistoryTable();
@@ -1619,7 +1626,16 @@ function generateReport() {
 if (currentDateMode === 'review') return alert('Mode Review aktif. Klik Edit & masukkan PIN 2486.');
 const trxDate = document.getElementById('trxDate').value; if (!trxDate) return alert('Pilih Tanggal Transaksi dulu.');
 submissionsByDate[trxDate] = { trxDate, saldoDate: document.getElementById('saldoDate').value || trxDate, saldoAmount: parseCommaNumber(document.getElementById('saldoAmount').value), purchaseOverrideDate: document.getElementById('purchaseOverrideDate').value || trxDate, cashEntries: cashEntries.slice(), rawPurchaseRows: rawPurchaseRows.slice(), rawReturRows: rawReturRows.slice(), rawPbsCbsRows: rawPbsCbsRows.slice(), skippedUnpaidCount };
-saveSubmissions(); populateReportDateDropdown(trxDate); document.getElementById('reportViewScope').value = 'by_date'; onReportScopeChange(); rebuildTablesFromHistory(); clearFormForNextDay(); switchTab('laporan');
+saveSubmissions();
+populateReportDateDropdown(trxDate);
+document.getElementById('reportViewScope').value = 'by_date';
+document.getElementById('filterMode').value = 'all';
+document.getElementById('filterMixGj').value = 'all';
+toggleFilterMode();
+onReportScopeChange();
+rebuildTablesFromHistory();
+clearFormForNextDay();
+switchTab('laporan');
 
 const lkStatusEl = document.getElementById('lkSaveSheetStatus');
 const pbsStatusEl = document.getElementById('pbsSaveSheetStatus');
