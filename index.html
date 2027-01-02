@@ -1066,7 +1066,16 @@ const json = JSON.parse(text);
 
 const rows = Array.isArray(json) ? json : (Array.isArray(json.ownerData) ? json.ownerData : (json.data || []));
 sheetOwnerRows = rows.map(r => {
-const cashLabaKotor = parseCommaNumber(pickField(r, ['totalLabaKotor', 'total_laba_kotor', 'labakotor', 'cashLabaKotor', 'cash_laba_kotor']));
+const cashLabaKotor = parseCommaNumber(pickField(r, [
+  'totalOmsetHarian',
+  'total_omset_harian',
+  'omsetHarian',
+  'totalLabaKotor',
+  'total_laba_kotor',
+  'labakotor',
+  'cashLabaKotor',
+  'cash_laba_kotor'
+]));
 const kelebihanLabaBersih = parseCommaNumber(pickField(r, [
 'kelebihanLabaBersih',
 'kelebihan_laba_bersih',
@@ -1494,7 +1503,15 @@ function loadSubmissionIntoForm(sub) {
 document.getElementById('saldoDate').value = sub.saldoDate || sub.trxDate || '';
 document.getElementById('saldoAmount').value = sub.saldoAmount ? fmtComma(sub.saldoAmount) : '';
 document.getElementById('purchaseOverrideDate').value = sub.purchaseOverrideDate || sub.trxDate || '';
-cashEntries = Array.isArray(sub.cashEntries) ? sub.cashEntries.slice() : [];
+const dedupCash = [];
+const seenCashDate = new Set();
+(Array.isArray(sub.cashEntries) ? sub.cashEntries : []).forEach(c => {
+  const key = c.date || '';
+  if (seenCashDate.has(key)) return;
+  seenCashDate.add(key);
+  dedupCash.push(c);
+});
+cashEntries = dedupCash;
 rawPurchaseRows = Array.isArray(sub.rawPurchaseRows) ? sub.rawPurchaseRows.slice() : [];
 rawReturRows = Array.isArray(sub.rawReturRows) ? sub.rawReturRows.slice() : [];
 rawPbsCbsRows = Array.isArray(sub.rawPbsCbsRows) ? sub.rawPbsCbsRows.slice() : [];
@@ -1509,15 +1526,21 @@ document.getElementById('btnModeEdit').classList.toggle('active', !ro);
 document.getElementById('lockStatusText').textContent = ro ? 'Mode Review: hanya melihat.' : 'Mode Edit terbuka.';
 }
 function applySheetCashForDate(date) {
-const found = sheetOwnerRows.find(r => r.date === date && (r.amount > 0 || r.kelebihanLabaBersih > 0));
+const found = sheetOwnerRows.find(r => r.date === date);
 if (!found) {
-cashEntries = [];
-renderCashList();
-return;
+  cashEntries = [];
+  renderCashList();
+  return;
 }
 const baseCash = Number(found.cashLabaKotor ?? found.amount ?? 0) || 0;
 const kelebihan = Number(found.kelebihanLabaBersih || 0) || 0;
 const totalAmount = kelebihan > 0 ? (baseCash + kelebihan) : baseCash;
+
+if (totalAmount <= 0 && baseCash <= 0 && kelebihan <= 0) {
+  cashEntries = [];
+  renderCashList();
+  return;
+}
 cashEntries = [{ date: found.date, amount: totalAmount, baseCash, kelebihan }];
 renderCashList();
 }
@@ -1528,7 +1551,7 @@ if (!cashEntries.length) { el.innerHTML = '<span class="muted">Belum ada nominal
 el.innerHTML = cashEntries.map((c, i) => {
 const hasKelebihan = Number(c.kelebihan || 0) > 0;
 const detail = hasKelebihan
-? ` <span class="muted">(Cash ${fmtComma(c.baseCash)} + Kelebihan Trf Owner ${fmtComma(c.kelebihan)})</span>`
+? ` <span class="muted">(Laba Kotor ${fmtComma(c.baseCash)} + Kelebihan Trf Owner ${fmtComma(c.kelebihan)})</span>`
 : '';
 return `<div class="cash-item"><span><b>${fmtDateDMY(c.date)}</b> — CASH LABA KOTOR BSW : ${fmtComma(c.amount)}${detail} <span class="badge" style="margin-left:6px;">Otomatis Kasir</span></span><button type="button" class="danger" onclick="removeCash(${i})" ${currentDateMode === 'review' ? 'disabled' : ''}>Hapus</button></div>`;
 }).join('');
